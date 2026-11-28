@@ -1,0 +1,1 @@
+- [Git is the project source of truth](source-of-truth.md) — keep Replit configured to develop the application checked into GitHub.

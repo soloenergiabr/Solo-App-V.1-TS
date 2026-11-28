@@ -645,7 +645,7 @@ const config = {
       "value": "prisma-client-js"
     },
     "output": {
-      "value": "/Users/sergiobanhos/www/nook/solo-energy/src/app/generated/prisma",
+      "value": "/home/runner/workspace/src/app/generated/prisma",
       "fromEnvVar": null
     },
     "config": {
@@ -654,17 +654,16 @@ const config = {
     "binaryTargets": [
       {
         "fromEnvVar": null,
-        "value": "darwin-arm64",
+        "value": "debian-openssl-3.0.x",
         "native": true
       }
     ],
     "previewFeatures": [],
-    "sourceFilePath": "/Users/sergiobanhos/www/nook/solo-energy/prisma/schema.prisma",
+    "sourceFilePath": "/home/runner/workspace/prisma/schema.prisma",
     "isCustomOutput": true
   },
   "relativeEnvPaths": {
-    "rootEnvPath": null,
-    "schemaEnvPath": "../../../../.env"
+    "rootEnvPath": null
   },
   "relativePath": "../../../../prisma",
   "clientVersion": "6.16.2",
@@ -673,7 +672,7 @@ const config = {
     "db"
   ],
   "activeProvider": "postgresql",
-  "postinstall": false,
+  "postinstall": true,
   "inlineDatasources": {
     "db": {
       "url": {
