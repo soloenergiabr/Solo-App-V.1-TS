@@ -9,6 +9,7 @@ import type { PrismaClient } from '../src/app/generated/prisma';
 // without them the corresponding login is not created.
 const ADMIN_EMAIL = 'mateus@soloenergia.com.br';
 const CLIENT_EMAIL = 'deda@exxapar.com.br';
+const HOYMILES_STATION_ID = '13245880';
 
 export async function seedShowcase(prisma: PrismaClient) {
     const master = await prisma.user.findFirst({ where: { roles: { has: 'master' } } });
@@ -38,6 +39,19 @@ export async function seedShowcase(prisma: PrismaClient) {
             clientId: client.id, name: 'Usina Croa dos Cocos', provider: 'hoymiles', installedPowerKw: 42.9,
             city: 'Croa dos Cocos', state: 'CE', timezone: 'America/Fortaleza', validationStatus: 'approved',
             providerMetadata: { modules: '60x Canadian Solar 715 Wp', inverters: '15x microinversor Hoymiles', modulesCount: 60, moduleWp: 715, microinverters: 15 },
+        } });
+    }
+
+    if (!plant.providerPlantId) {
+        plant = await prisma.plant.update({ where: { id: plant.id }, data: { providerPlantId: HOYMILES_STATION_ID, providerStatus: 'ACTIVE' } });
+    }
+    const inverter = await prisma.inverter.findFirst({ where: { clientId: client.id, provider: 'hoymiles', providerId: HOYMILES_STATION_ID } });
+    if (!inverter) {
+        // No per-inverter credentials: the Hoymiles repository falls back to the installer account (HOYMILES_ADMIN_*).
+        await prisma.inverter.create({ data: {
+            clientId: client.id, plantId: plant.id, provider: 'hoymiles', providerId: HOYMILES_STATION_ID,
+            providerPlantId: HOYMILES_STATION_ID, providerPlantName: 'Croa dos Cocos', name: 'Croa dos Cocos — 15x Hoymiles',
+            manufacturer: 'Hoymiles', nominalPowerKw: 30, timezone: 'America/Fortaleza', syncEnabled: true,
         } });
     }
 

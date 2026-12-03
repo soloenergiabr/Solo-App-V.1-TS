@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto"
 import { randomUUID } from "node:crypto"
 import axios from "axios"
+import { argon2id } from "hash-wasm"
 import { InverterModel } from "../../models/inverter.model"
 import { ProviderPlant, ProviderPlantStatus } from "../../models/provider-plant.model"
 import { InverterApiRepository } from "../inverter-api.repository"
@@ -46,7 +47,7 @@ export class HoymilesInverterApiRepository extends InverterApiRepository {
 
     async getRealTimeGeneration(): Promise<{ power: number, energy: number }> {
         const data = await this.fetchRealTimeData()
-        const rt = data?.real_time_data ?? {}
+        const rt = this.realTime(data)
 
         // API returns values in Wh/W — convert to kWh/kW
         const power = this.toNumber(rt.real_power) / 1000
@@ -57,17 +58,17 @@ export class HoymilesInverterApiRepository extends InverterApiRepository {
 
     async getGenerationByDay(): Promise<number> {
         const data = await this.fetchRealTimeData()
-        return this.toNumber(data?.real_time_data?.today_eq) / 1000
+        return this.toNumber(this.realTime(data).today_eq) / 1000
     }
 
     async getGenerationByMonth(): Promise<number> {
         const data = await this.fetchRealTimeData()
-        return this.toNumber(data?.real_time_data?.month_eq) / 1000
+        return this.toNumber(this.realTime(data).month_eq) / 1000
     }
 
     async getGenerationByYear(): Promise<number> {
         const data = await this.fetchRealTimeData()
-        return this.toNumber(data?.real_time_data?.year_eq) / 1000
+        return this.toNumber(this.realTime(data).year_eq) / 1000
     }
 
     async getGenerationByInterval(): Promise<number> {
@@ -104,6 +105,12 @@ export class HoymilesInverterApiRepository extends InverterApiRepository {
         }
 
         return allStations.map(s => this.mapStation(s))
+    }
+
+    // count_station_real_data returns the metrics flat in `data` (today_eq, real_power, ...);
+    // older payloads nested them under `real_time_data`. Accept both.
+    private realTime(data: HoymilesRealTimeResponse): HoymilesRealTimeData {
+        return (data?.real_time_data ?? (data as unknown as HoymilesRealTimeData) ?? {}) as HoymilesRealTimeData
     }
 
     private async fetchRealTimeData(): Promise<HoymilesRealTimeResponse> {
@@ -215,11 +222,25 @@ export class HoymilesInverterApiRepository extends InverterApiRepository {
             const preData = preResp.data
             const nonce = preData?.data?.n ?? preData?.n
             if (!nonce) return null
+            const salt: string | null | undefined = preData?.data?.a ?? preData?.a
 
-            // Step 2: build credential hash
-            const md5Password = createHash('md5').update(password).digest('hex')
-            const sha256B64 = createHash('sha256').update(password).digest('base64')
-            const ch = `${md5Password}.${sha256B64}`
+            // Step 2: build credential hash.
+            // Salted accounts (field `a`): Argon2id(password, hex salt, t=3, m=32 MiB, p=1, 32 bytes) as hex,
+            // the same scheme the S-Miles web app uses since Hoymiles' 2026 auth change.
+            let ch: string
+            if (salt) {
+                const saltBytes = /^[0-9a-fA-F]+$/.test(salt) && salt.length % 2 === 0
+                    ? Buffer.from(salt, 'hex')
+                    : Buffer.from(salt, 'utf8')
+                ch = await argon2id({
+                    password, salt: saltBytes, iterations: 3, memorySize: 32768,
+                    parallelism: 1, hashLength: 32, outputType: 'hex',
+                })
+            } else {
+                const md5Password = createHash('md5').update(password).digest('hex')
+                const sha256B64 = createHash('sha256').update(password).digest('base64')
+                ch = `${md5Password}.${sha256B64}`
+            }
 
             // Step 3: login
             const loginResp = await axios.post(
@@ -289,11 +310,11 @@ export class HoymilesInverterApiRepository extends InverterApiRepository {
             case '1':
             case '10':
             case '20':
+            case '40': // station fully set up and reporting (e.g. Croa dos Cocos, generating with all DTUs connected)
             case 'ONLINE':
             case 'NORMAL':
                 return 'ACTIVE'
             case '0':
-            case '40':
             case 'OFFLINE':
                 return 'INACTIVE'
             case '30':
