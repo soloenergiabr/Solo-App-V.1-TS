@@ -1,12 +1,15 @@
 import OpenAI from 'openai'
 import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions'
-import { AnalyzerError, BillAnalyzerProvider } from './types'
+import { AnalyzerError, BillAnalyzerProvider, RawBillData, SpecialistAnalysis } from './types'
+import { cleanJsonText } from './parsers'
+import { EXTRACTION_PROMPT, buildAnalysisPrompt } from './prompts'
+import { readDocumentWithAI, completeTextWithAI } from '@/backend/shared/ai/document-ai'
 
 /* ------------------------------------------------------------------ */
 /*  Config                                                              */
 /* ------------------------------------------------------------------ */
 
-const DEFAULT_MODEL = 'gpt-4o'
+const DEFAULT_MODEL = 'gpt-5-mini'
 
 function getModel(): string {
   return process.env.BILL_ANALYZER_OPENAI_MODEL ?? DEFAULT_MODEL
@@ -37,16 +40,24 @@ export function createOpenAIBillAnalyzer(): BillAnalyzerProvider {
   return {
     name: 'openai',
 
-    async extract() {
-      throw new AnalyzerError(
-        'OpenAI provider does not support bill extraction yet',
-      )
+    async extract({ buffer, mimeType }) {
+      if (!process.env.OPENAI_API_KEY) throw new AnalyzerError('OPENAI_API_KEY environment variable is not set')
+      const text = await readDocumentWithAI({ buffer, mimeType, prompt: EXTRACTION_PROMPT })
+      try {
+        return JSON.parse(cleanJsonText(text)) as RawBillData
+      } catch (err) {
+        throw new AnalyzerError('Failed to parse OpenAI extraction response as JSON', err)
+      }
     },
 
-    async analyze() {
-      throw new AnalyzerError(
-        'OpenAI provider does not support bill analysis yet',
-      )
+    async analyze({ raw, flags }) {
+      if (!process.env.OPENAI_API_KEY) throw new AnalyzerError('OPENAI_API_KEY environment variable is not set')
+      const text = await completeTextWithAI(buildAnalysisPrompt(raw, flags))
+      try {
+        return JSON.parse(cleanJsonText(text)) as SpecialistAnalysis
+      } catch (err) {
+        throw new AnalyzerError('Failed to parse OpenAI analysis response as JSON', err)
+      }
     },
 
     async chat({ system, messages }) {
