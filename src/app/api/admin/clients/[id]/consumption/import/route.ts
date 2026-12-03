@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { AuthMiddleware } from '@/backend/auth/middleware/auth.middleware';
 import prisma from '@/lib/prisma';
-import { GoogleGenerativeAI } from '@google/generative-ai';
+import { readDocumentWithAI, hasDocumentAI } from '@/backend/shared/ai/document-ai';
 import { withHandle } from '@/app/api/api-utils';
 
 const importConsumption = async (
@@ -30,18 +30,14 @@ const importConsumption = async (
     // Convert File to ArrayBuffer to Base64
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
-    const base64Data = buffer.toString('base64');
 
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) {
+    if (!hasDocumentAI()) {
         return NextResponse.json(
-            { success: false, message: 'Chave de API do Gemini não configurada no servidor.' },
+            { success: false, message: 'Nenhuma chave de IA configurada no servidor para ler a fatura.' },
             { status: 500 }
         );
     }
 
-    const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
 
     const prompt = `
 Você é um especialista em extração de dados de faturas de energia elétrica, em especial da concessionária Enel.
@@ -67,17 +63,7 @@ Retorne APENAS o JSON válido.
 `;
 
     try {
-        const result = await model.generateContent([
-            prompt,
-            {
-                inlineData: {
-                    data: base64Data,
-                    mimeType: file.type || 'application/pdf',
-                },
-            },
-        ]);
-
-        const text = result.response.text();
+        const text = await readDocumentWithAI({ buffer, mimeType: file.type || 'application/pdf', prompt, filename: file.name });
 
         // Clean potential markdown blocks like ```json ... ```
         let cleanJson = text.trim();
@@ -143,7 +129,7 @@ Retorne APENAS o JSON válido.
             data: consumption
         });
     } catch (error: any) {
-        console.error('Error parsing PDF with Gemini:', error);
+        console.error('Error parsing bill with AI:', error);
         return NextResponse.json(
             { success: false, message: 'Falha ao analisar o arquivo PDF. Tente inserir manualmente.' },
             { status: 500 }

@@ -10,7 +10,7 @@ import 'dotenv/config'
 import { HoymilesInverterApiRepository } from '../src/backend/generation/repositories/implementations/hoymiles.inverter-api.repository'
 import { InverterModel } from '../src/backend/generation/models/inverter.model'
 
-const STATION_ID = '11972460'
+const STATION_ID = process.env.STATION_ID || '11972460'
 
 async function main() {
     console.log('=== Hoymiles API Test ===')

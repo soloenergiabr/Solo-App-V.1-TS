@@ -1,5 +1,6 @@
 import { PrismaClient } from '../src/app/generated/prisma';
 import * as bcrypt from 'bcryptjs';
+import { seedShowcase } from './seed-showcase';
 
 const prisma = new PrismaClient();
 
@@ -134,6 +135,7 @@ async function main() {
 }
 
 main()
+    .then(() => seedShowcase(prisma))
     .catch((e) => {
         console.error('❌ Erro ao executar seed:', e);
         process.exit(1);

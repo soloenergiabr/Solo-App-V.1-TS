@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { GoogleGenerativeAI } from '@google/generative-ai';
+import { readDocumentWithAI, hasDocumentAI } from '@/backend/shared/ai/document-ai';
 import { withHandle } from '@/app/api/api-utils';
 import { AuthMiddleware } from '@/backend/auth/middleware/auth.middleware';
 import { Prisma } from '@/app/generated/prisma';
@@ -72,10 +72,8 @@ const importEnergyBill = async (
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
     const mimeType = file.type || 'application/pdf';
-    const apiKey = process.env.GEMINI_API_KEY;
-
-    if (!apiKey) {
-        return NextResponse.json({ success: false, message: 'Chave de API do Gemini não configurada no servidor.' }, { status: 500 });
+    if (!hasDocumentAI()) {
+        return NextResponse.json({ success: false, message: 'Nenhuma chave de IA configurada no servidor para ler a fatura.' }, { status: 500 });
     }
 
     const fileKey = [
@@ -91,13 +89,21 @@ const importEnergyBill = async (
         contentType: mimeType,
     });
 
-    const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
 
     const prompt = `
 Você é um especialista em faturas brasileiras de energia elétrica e geração distribuída.
 Extraia os campos abaixo da fatura enviada e retorne APENAS JSON válido, sem markdown.
 Use null quando não encontrar um campo. Use números sem símbolo de moeda. Datas em ISO yyyy-mm-dd.
+A fatura pode ser uma imagem escaneada: leia todas as tabelas com atenção antes de responder.
+Dicas para faturas Enel CE:
+- consumptionKwh e realConsumptionKwh: coluna "Consumo kWh" da linha HFP (energia ativa) em "Equipamentos de medição" / "Dados de medição".
+- injectedEnergyKwh: linha HFP INJ (energia injetada). compensatedEnergyKwh: "Saldo utilizado no mês". currentCreditsKwh: "Saldo atualizado".
+- previousCreditsKwh = currentCreditsKwh - (injectedEnergyKwh - compensatedEnergyKwh), se não estiver escrito.
+- billedConsumptionKwh: quantidade da linha "Energia Consumida Faturada" (custo de disponibilidade: 30/50/100 kWh).
+- availabilityCost: valor dessa linha "Energia Consumida Faturada" (soma TE + TUSD).
+- publicLightingCost: linha "CIP ILUM PUB". icmsCost, pisCost, cofinsCost: quadro "Tributos" (coluna Valor).
+- meterReadingPrevious / meterReadingCurrent: leituras da linha HFP de energia ativa.
+- billingItems: uma entrada por linha da "Descrição do faturamento" com {"description","quantity","unitPrice","value"}.
 
 {
   "referenceMonth": number,
@@ -160,17 +166,8 @@ Use null quando não encontrar um campo. Use números sem símbolo de moeda. Dat
 }
 `;
 
-    const result = await model.generateContent([
-        prompt,
-        {
-            inlineData: {
-                data: buffer.toString('base64'),
-                mimeType,
-            },
-        },
-    ]);
-
-    const extracted = JSON.parse(cleanJsonText(result.response.text()));
+    const text = await readDocumentWithAI({ buffer, mimeType, prompt, filename: file.name });
+    const extracted = JSON.parse(cleanJsonText(text));
     const referenceMonth = Number(extracted.referenceMonth) || new Date().getMonth() + 1;
     const referenceYear = Number(extracted.referenceYear) || new Date().getFullYear();
     const competenceDate = inferCompetenceDate(referenceMonth, referenceYear, extracted.competenceDate);
