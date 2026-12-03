@@ -20,7 +20,8 @@ export async function readDocumentWithAI(params: {
             ? { type: 'input_file' as const, filename: params.filename ?? 'fatura.pdf', file_data: `data:application/pdf;base64,${base64}` }
             : { type: 'input_image' as const, image_url: `data:${mimeType};base64,${base64}`, detail: 'high' as const }
         const response = await client.responses.create({
-            model: getOpenAIModel(),
+            // Reading scanned bills needs a stronger vision model than the text-only default.
+            model: process.env.DOCUMENT_AI_OPENAI_MODEL ?? 'gpt-5.4',
             input: [{ role: 'user', content: [filePart, { type: 'input_text', text: prompt }] }],
         })
         return response.output_text

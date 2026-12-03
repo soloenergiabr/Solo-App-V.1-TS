@@ -94,6 +94,16 @@ const importEnergyBill = async (
 Você é um especialista em faturas brasileiras de energia elétrica e geração distribuída.
 Extraia os campos abaixo da fatura enviada e retorne APENAS JSON válido, sem markdown.
 Use null quando não encontrar um campo. Use números sem símbolo de moeda. Datas em ISO yyyy-mm-dd.
+A fatura pode ser uma imagem escaneada: leia todas as tabelas com atenção antes de responder.
+Dicas para faturas Enel CE:
+- consumptionKwh e realConsumptionKwh: coluna "Consumo kWh" da linha HFP (energia ativa) em "Equipamentos de medição" / "Dados de medição".
+- injectedEnergyKwh: linha HFP INJ (energia injetada). compensatedEnergyKwh: "Saldo utilizado no mês". currentCreditsKwh: "Saldo atualizado".
+- previousCreditsKwh = currentCreditsKwh - (injectedEnergyKwh - compensatedEnergyKwh), se não estiver escrito.
+- billedConsumptionKwh: quantidade da linha "Energia Consumida Faturada" (custo de disponibilidade: 30/50/100 kWh).
+- availabilityCost: valor dessa linha "Energia Consumida Faturada" (soma TE + TUSD).
+- publicLightingCost: linha "CIP ILUM PUB". icmsCost, pisCost, cofinsCost: quadro "Tributos" (coluna Valor).
+- meterReadingPrevious / meterReadingCurrent: leituras da linha HFP de energia ativa.
+- billingItems: uma entrada por linha da "Descrição do faturamento" com {"description","quantity","unitPrice","value"}.
 
 {
   "referenceMonth": number,
