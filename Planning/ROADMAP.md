@@ -1,573 +1,498 @@
-# 🧭 Roadmap Solo App v1 — Visão Consolidada do PM
+# 🧭 Roadmap Solo App v1 — Do motor pronto ao produto operando
 
-> **Autor:** Claude (Project/Product Manager)
-> **Versão:** 1.1 — 2026-07-04 (incorpora ajustes do PO Mateus de 2026-07-04)
-> **Insumos:** Visão original do Mateus + análise do engenheiro AGY (ambas preservadas no [Apêndice](#apêndice--visões-originais)) + ajustes do PO
-> **Status da base:** verificado no código em `main` antes de escrever este documento.
-
----
-
-## 1. A Tese Central
-
-**O Solo App v1 não é um projeto de construção. É um projeto de lançamento.**
-
-O que já existe e funciona em `main` (verificado no código):
-
-- ✅ Pipeline completo de análise de fatura: upload → OCR (Gemini/Claude/OpenAI via factory) → extração → flags determinísticas → event bus
-- ✅ Drivers de inversores: Hoymiles, Solis, Deye (`inverter-api.factory.ts`) + rotas admin/client de inversores e usinas
-- ✅ Admin com validação de faturas, gestão de clientes, rateio (CreditAllocation + APIs)
-- ✅ Solo Club inteiro (ofertas, resgates, coins, vouchers, indicações)
-- ✅ Bot-Enel como serviço real (`../Bot-Enel`): servidor porta 3006, filas Redis/BullMQ (`extraction-queue`, `webhook-queue`), captcha server, Docker
-- ✅ Analisador de Contas (`solar-bill-clarity`): o motor de análise já foi portado para `src/backend/economia/analyzer`
-
-O que está **quebrado ou faltando** (verificado, não especulado):
-
-- 🐛 **Input de PDF não funciona** — object storage retorna `NoSuchBucket` 404; bloqueia o fluxo central do produto
-- 🐛 **Buraco negro de aprovação de usinas** — `POST /api/client/plants` cria com `validationStatus: 'pending_review'`, mas **nenhuma tela do admin lista pendências**; o cliente espera uma aprovação que o admin nunca vê (causa confirmada no código)
-- ❌ Onboarding de inversores é técnico demais — falta o Hub de Integrações (modelo instalador vs. usuário final)
-- ❌ Sem tickets de suporte (manutenção/problema) — e este app É o backend de suporte da Solo Energia
-- ❌ Sem model `Notification`, sem cofre de credenciais Enel, sem integração Bot-Enel ↔ app
-- ❌ Sem importador de planilha para a migração final da base de clientes
+> **Versão:** 3.0 — 2026-11-12 · **Autor:** Claude (PM), a pedido do PO Mateus
+> **Substitui:** v2.0 (2026-10-15), preservada na íntegra — com as visões
+> originais do PO e do AGY — em
+> [`archive/ROADMAP_v2.0_2026-10-15.md`](./archive/ROADMAP_v2.0_2026-10-15.md)
+> **Base:** código em `main` @ `5b51573` (2026-11-06), `schema.prisma`, as 21
+> migrations, os registros das Sprints 7 e 7.1, o gap do analisador (WP-8) e o
+> `todo.md`.
+> **O que eu não consegui verificar daqui:** o estado real da produção e o
+> tamanho da base de clientes. Tudo que depende disso está marcado como
+> **[confirmar]** e listado no §11.
 
 ---
 
-## 2. A Métrica Única do V1
+## 1. O Norte (não mudou)
 
-> **Quantos clientes têm o "loop fechado" este mês?**
-> Loop fechado = fatura entrou (auto ou manual) → analisada pela IA → cliente viu a explicação de por que pagou aquele valor → cruzada com a geração real do inversor.
+> **Colocar cada cliente no controle da própria energia.**
 
-**Meta v1: 100% dos clientes da Solo Energia com loop fechado, sendo ≥70% sem toque humano.**
+O Solo App cruza as duas pontas que ninguém cruza — **o que a usina gerou**
+(inversores) e **o que a distribuidora cobrou** (fatura) — e explica o mês em
+linguagem de gente. Para a Solo Energia, é o painel único de operação da
+carteira.
 
-O ajuste do PO sobre acesso *end-user* de inversores adiciona um vetor de escala: clientes que a Solo **não instalou** também podem entrar no loop. Isso não muda a métrica — amplia quem pode entrar nela.
-
----
-
-## 3. Ajustes do PO Incorporados (2026-07-04)
-
-| # | Ajuste | Implicação no roadmap |
-|---|---|---|
-| A1 | **Onboarding de inversores em dois modos**: credencial de *instalador* (Solo vê todas as usinas instaladas e "libera" usinas/inversores para clientes) e credencial de *usuário final* (cliente ou admin conecta uma conta específica — inclusive de usinas que a Solo não instalou) | Vira o workstream principal do Sprint 8 — Hub de Integrações (estilo GDASH, com logos dos providers já suportados + "solicitar integração") |
-| A2 | **Bot-Enel + auto-pull é escopo do dev externo**, mas está atrasado — o PO quer WBS completo e, se necessário, nós executamos | §6 define o WBS em work packages com dono; lado-app pode ser absorvido por nós imediatamente |
-| A3 | **Garantir a integração do Analisador de Contas** (`solar-bill-clarity`) no app | Motor já portado; falta auditoria de gap das *views* + o bug do PDF (WP-8/9/10) |
-| A4 | **Bug: input de PDF não funciona** | Sprint 7, item 1 — bloqueador |
-| A5 | **Bug: "Minhas Usinas" espera aprovação que não aparece para o admin** | Sprint 7, item 2 — fila de aprovações no admin (causa já identificada) |
-| A6 | **Tickets de suporte** (manutenção/problemas) — o app é o backend de suporte da Solo Energia | Entra no v1 em versão mínima (Sprint 9). Revisa o "não fazer O&M tickets" da visão original: *pipeline O&M completo* continua fora; *ticket simples* entra |
-| A7 | **Migração total da base de clientes via planilha** ao final — PO preenche sheet, sistema ingere e organiza tudo | Sprint 10 — importador com validação e dry-run; substitui o "popular na semana 1" por: piloto pequeno agora, migração total no final |
+**O v1 está lançado quando isso acontece sozinho, todo mês, para toda a base.**
 
 ---
 
-## 4. O Caminho — Duas Trilhas em Paralelo
+## 2. O que mudou desde a v2.0 — e por que o plano precisa ser outro
 
-### Trilha A — App (nós: PO + agentes)
+A v2.0 foi escrita em 15/10. Dez dias depois, a premissa central dela caiu.
+
+### 2.1 A fatura já entra sozinha — por outro caminho
+
+Entre 25/10 e 06/11 o Sérgio entregou a integração com a **Faturapi** (PRs #2 a
+#6, ~8 mil linhas, com testes). Isso é a "Sprint 9 — Fatura Sozinha" da v2.0,
+feita por uma rota que a v2.0 não previa:
+
+| A v2.0 planejava | O que existe hoje em `main` |
+| --- | --- |
+| Bot-Enel próprio em produção (Redis, Chrome headless, captcha) | Faturapi faz a captura; nós só recebemos o webhook |
+| Cofre de credenciais AES-256 no nosso banco | **A senha da Enel nunca é salva aqui** — vai direto para a Faturapi |
+| API de ingestão `POST /api/integrations/enel/bills` | `POST /api/webhooks/faturapi` com assinatura HMAC, dedupe por evento e reprocessamento |
+| Coletor de logins (cliente + admin) | Só o lado **admin**: conexão por login, descoberta de UCs, vínculo, backfill |
+| Painel de captura no admin | `/admin/faturapi`: saldo, uso, conexões, extrações, eventos com falha |
+
+Três consequências estratégicas:
+
+1. **O maior risco técnico do v1 saiu do caminho.** Manter um robô contra o
+   portal da Enel era o item mais frágil do plano. Agora é um fornecedor.
+2. **O passivo LGPD encolheu.** Sem senha de cliente no nosso banco, o "cofre"
+   deixa de ser pré-requisito. Sobra o que é obrigatório de qualquer forma:
+   consentimento registrado e contrato de operador com a Faturapi.
+3. **Nasceu uma dependência nova.** Um fornecedor único, com saldo pré-pago e
+   cobertura declarada só de `enel-ce`. Se o saldo zera ou o serviço cai, a
+   fatura para de entrar. Isso precisa de alerta, de plano B e de conta na
+   ponta do lápis (§9).
+
+### 2.2 O que continua exatamente onde estava
+
+- **A fundação da v2.0 ("Chão Firme") nunca foi fechada.** Não há registro de
+  `migrate status` limpo em produção, de restore testado nem de alerta de
+  queda. E duas migrations novas entraram por cima do drift conhecido.
+- **O piloto da Sprint 7 nunca rodou.** As caixas "3–5 clientes reais" e "smoke
+  test em produção" seguem abertas desde julho.
+- **Nada do que o cliente sente foi construído:** notificações, resumo do mês,
+  onboarding, tickets, PWA. Os eventos existem no `event-bus` e ninguém escuta.
+- **A base real não está dentro.** Não existe importador.
+
+### 2.3 O diagnóstico em uma frase
+
+> O Solo App tem um motor completo e **zero ciclos de faturamento rodados com
+> clientes reais**. O que falta para o v1 não é mais código de integração — é
+> **base dentro, mês explicado e porta aberta**.
+
+---
+
+## 3. A decisão estratégica da v3.0: o relógio é o ciclo, não a sprint
+
+A v2.0 enfileirava cinco sprints de construção e só então começava a provar. O
+problema: **a prova é mensal**. Cada fatura da Enel sai uma vez por mês; cada
+aprendizado real custa 30 dias. Construir tudo antes de ligar a base significa
+descobrir os problemas de dado em fevereiro.
+
+A v3.0 inverte a ordem com três movimentos:
+
+**1. Admin primeiro, cliente depois.** A Solo já tem tudo que precisa para
+conectar a base sem depender de nenhum cliente: os logins da Enel que já usa na
+operação e as contas de instalador dos inversores. A base inteira entra pelo
+admin, em **modo silencioso** — dados fluindo, ninguém convidado ainda.
+
+**2. Ciclo zero em dezembro.** As faturas de dezembro entram sozinhas para a
+base inteira enquanto ainda estamos construindo a camada do cliente. É um
+ensaio geral de graça: mede a taxa de captura real, expõe layouts que a IA
+erra e limpa o cadastro, sem nenhum cliente vendo erro.
+
+**3. O cliente só entra quando a conta dele já tem história.** O backfill da
+Faturapi traz até 24 meses de faturas. Quando o convite chegar, o primeiro
+login mostra 12 meses de contas analisadas e a usina gerando — não uma tela
+vazia pedindo senha da Enel. O primeiro minuto do produto é o "uau", não o
+cadastro.
 
 ```
-Sprint 7            Sprint 8              Sprint 9               Sprint 10
-"Destravar"    ─►   "Hub de         ─►    "Suporte &       ─►    "Migração &
-PDF fix +           Integrações"          Notificações"          Go-Live Total"
-fila aprovação +    onboarding 2 modos    tickets + e-mail       importador sheet +
-deploy + piloto     instalador/end-user   4 eventos              base completa
+ NOV                DEZ                    JAN                     FEV              MAR
+ ├─ S9 ────────┤├─ S10 ──────────┤├─ S11 ──────────┤├─ S12 ───────────┤
+ Verdade de     Casa Cheia         O Mês Explicado   Portas Abertas       🚀
+ produção       (modo silencioso)  (notificações,    (convite em ondas,
+ + piloto       importador,        resumo, grade     onboarding, mobile,
+                frota, cockpit     12 meses, alertas) tickets)
+
+ ciclos Enel →  │ CICLO 0 (dez) │   │ CICLO 1 (jan) │   │ CICLO 2 (fev) │
+                  ensaio silencioso   1ª prova — ondas    2ª prova — base toda
 ```
 
-### Trilha B — Integração Bot-Enel (dev externo, governada pelo WBS do §6)
+---
 
-```
-WP-1/2 (lado app: cofre + API ingestão)  ─►  WP-3/4 (bot: captura + webhook)  ─►  WP-6/7 (rateio automático)
-         ↑ podemos absorver JÁ                    ↑ dev externo                        ↑ dev externo
-```
+## 4. Onde estamos — matriz de conclusão por módulo
 
-**Regra de governança da Trilha B:** o lado-app (WP-1, WP-2, WP-5, WP-6) fazemos nós nos Sprints 8–9 — isso remove qualquer desculpa de bloqueio do dev. O dev externo entrega só o lado-bot (WP-3, WP-4, WP-7). **Se em 2 sprints o dev não entregar WP-3/4, nós absorvemos** — o Bot-Enel já tem filas, captcha e extração prontos; o trabalho restante é plugável.
+"Terminar o software de ponta a ponta" significa levar cada linha desta tabela
+à coluna da direita. É o escopo fechado do v1.
+
+| Módulo | Hoje (`main` @ `5b51573`) | Falta para o v1 | Sprint |
+| --- | --- | --- | --- |
+| **Fatura — captura** | Faturapi integrada; operada só pelo admin; fatura chega como `draft` | Regra de publicação automática; alerta de saldo e de falha; "Conectar Enel" pelo cliente com consentimento | S9 · S10 · S12 |
+| **Fatura — análise IA** | Pipeline completo (upload manual e Faturapi no mesmo motor); fila de revisão | Validação com faturas reais de layouts diferentes; correção do bug kWh→R$ | S9 · S11 |
+| **Consumo / Economia** | Detalhe da conta, chat, histórico, comparação | Grade de 12 meses por UC, evolução do saldo de créditos, FAQ contextual, vencimento dos créditos | S11 |
+| **Energia — geração** | 5 drivers (Hoymiles, Solis, Deye, Solplanet, Auxsol); sync em background a cada 15 min | Frota real conectada; saúde do inversor; geração ao vivo (hoje fixa em `0` no cockpit); esperado × realizado | S10 · S11 |
+| **Energia — conexão** | Cadastro técnico de inversor; credenciais criptografadas | Hub de Integrações (modo instalador no admin; modo cliente) | S10 · S12 |
+| **Rateio** | Proposta, timeline, auditoria | Conferência "rateio cadastrado × créditos que a fatura mostra" | S11 |
+| **Geração Distribuída** | Cobrança por UC, login do pagador, convite — mergeada | Teste e2e do caso Afonso em produção; e-mails migrados para o trilho de notificações | S9 · S11 |
+| **Controle (cockpit do cliente)** | Visão geral, checklist de onboarding | Dados ao vivo; "o seu mês" em destaque; primeiro login guiado | S11 · S12 |
+| **Notificações** | ❌ Nada. 16 tipos de evento emitidos, 1 ouvinte (Jestor) | Model `Notification`, central no app, e-mails transacionais, **resumo do mês** | S11 |
+| **Admin** | Clientes, aprovações, fila de faturas, painel Faturapi | Cockpit "o que pede ação hoje"; visão 360° do cliente; importador | S10 |
+| **Suporte** | Chat IA + FAQs | Tickets mínimos (cliente abre, admin responde) | S12 |
+| **Solo Club** | Ofertas, coins, vouchers, indicações — sem ofertas reais | Decisão de lançamento (§8); indicação apontando para o ERP novo, não para o Jestor | S12 |
+| **Mobile** | Responsivo; sem manifest, sem PWA | PWA instalável; passada de celular nas 5 telas principais | S12 |
+| **Onboarding / convite** | Só o convite do pagador da GD | Convite em massa; primeiro acesso; aceite de termos e LGPD | S12 |
+| **Produção** | Dokploy + Docker; `migrate deploy` no boot com `set -e` | Drift resolvido, backup com restore testado, alertas, builds sem `ignoreBuildErrors` | S9 |
 
 ---
 
-## 5. As Fases em Detalhe
+## 5. A métrica que governa tudo
 
-### Sprint 7 — "Destravar" (~1 semana) → arquivo `sprint_7_destravar_v1.md`
+> **Loop fechado:** a fatura do mês entrou **sozinha** → a IA explicou → o
+> cliente foi avisado e viu → a geração real da usina estava ao lado.
 
-*Consertar o que impede o produto de ser usado hoje e colocar no ar.*
+A v2.0 media só o fim do funil. Agora que o funil existe, medimos cada degrau —
+é assim que se descobre onde ele vaza:
 
-| # | Entrega | Critério de aceite |
-|---|---|---|
-| 7.1 | **Fix do input de PDF** (bucket/objeto storage + fluxo e2e de upload→análise) | Fatura real em PDF sobe, é analisada e aparece na Economia sem erro |
-| 7.2 | **Fila de aprovações no admin** — tela global de pendências (usinas + UCs `pending_review`) com aprovar/rejeitar; badge de contagem no menu | Cliente cria usina no wizard → item aparece no admin → aprovado → cliente vê ativo |
-| 7.3 | **Cron de telemetria em background na VPS** (rota de sync já existe; falta o agendamento) | Dados de geração atualizam sem ninguém abrir o dashboard |
-| 7.4 | **Deploy de produção/homolog + auditoria de envs e secrets** | App no ar, migrations via `migrate deploy` |
-| 7.5 | **Piloto: 3–5 clientes reais** (manual, sem esperar o importador) | Piloto com loop fechado assistido: fatura carregada + geração visível |
+| Degrau | Como medir | Meta de lançamento |
+| --- | --- | --- |
+| 1. UC monitorada | UCs ativas com `faturapiStatus = active` | ≥ 95% |
+| 2. Fatura capturada sozinha | Faturas do mês com `faturapiInvoiceId` ÷ UCs ativas | ≥ 85% |
+| 3. Publicada sem toque humano | Faturas que saíram de `draft` pela regra automática | ≥ 70% |
+| 4. Usina com geração real | Usinas com telemetria nas últimas 24 h | 100% das instaladas pela Solo |
+| 5. Cliente avisado | Resumo do mês entregue por e-mail | 100% |
+| 6. Cliente viu | Clientes com login no mês | ≥ 60% |
 
-**Gate:** pipeline de fatura validado com PDFs reais; nenhuma solicitação de cliente cai em buraco negro.
+**Meta de lançamento:** degraus 1 a 5 batidos por **dois ciclos consecutivos**
+(janeiro e fevereiro), com 100% das falhas visíveis no admin.
 
----
-
-### Sprint 8 — "Hub de Integrações" (~1–1,5 semana)
-
-*O onboarding de inversores limpo, nos dois modos de acesso (A1).*
-
-**Modelo de dados:** `ProviderCredential { provider, scope: INSTALLER | END_USER, clientId? (null = credencial da Solo), payload criptografado, status }`. Usinas puxadas por credencial de instalador ganham vínculo de "liberação" para um cliente.
-
-| # | Entrega | Detalhe |
-|---|---|---|
-| 8.1 | **Página de Integrações (admin)** estilo GDASH: grid de providers com logos — Hoymiles, Solis, Deye ativos; demais do benchmarking como "em breve" | Referência: `benchmarking_1_gdash.md` |
-| 8.2 | **Fluxo instalador (admin):** cadastrar credencial Solo → listar todas as usinas instaladas do provider → **liberar** usina/inversor para um cliente específico | Reusa `inverter-api.factory` e rotas admin existentes |
-| 8.3 | **Fluxo end-user (admin):** cadastrar credencial do cliente em nome dele → conecta aquela usina específica | Para contas que a Solo não instalou — vetor de escala |
-| 8.4 | **Fluxo end-user (cliente):** mesma grid no app do cliente → conectar com credencial própria OU ver usinas já liberadas pelo admin | Substitui/refina o wizard atual |
-| 8.5 | **"Solicitar nova integração"** — cliente pede provider não suportado; vira registro visível no admin | Alimenta o roadmap de providers por demanda real |
-| 8.6 | **[Trilha B — WP-1] Cofre de credenciais Enel** — mesma infra de criptografia do item 8.2/8.3, estendida para credenciais de distribuidora | Uma infra de cofre só para os dois casos |
-
-**Gate:** novo cliente conecta inversor (por credencial própria ou liberação) em < 5 min; admin vê tudo num hub só.
+Este painel de funil é a primeira tela do cockpit do admin (S10). Tudo que não
+move um desses números espera o pós-lançamento.
 
 ---
 
-### Sprint 9 — "Suporte & Notificações" (~1 semana)
+## 6. O caminho — quatro sprints e dois ciclos de prova
 
-*O app vira de fato o backend de suporte da Solo Energia (A6) e começa a falar com o cliente.*
+Cada sprint ganha seu arquivo `sprint_N_*.md` ao começar. Aqui ficam a direção,
+o porquê e o critério de saída. As datas são proposta; o critério não é.
 
-| # | Entrega | Detalhe |
-|---|---|---|
-| 9.1 | **Tickets mínimos:** model `Ticket` (categoria: manutenção/problema/dúvida; status: aberto/em andamento/resolvido; thread de mensagens) | Cliente abre na página de Suporte existente; admin tem fila com filtros |
-| 9.2 | **Cockpit de operações no admin:** pendências (aprovações, tickets, faturas em revisão, falhas de sync) em uma tela | O "Admin 360°" por evidência — só o que a operação já demandou |
-| 9.3 | **Notificações mínimas:** model `Notification` + central no app + e-mail; 4 eventos: fatura analisada, vencimento próximo, problema de geração, anomalia na fatura | Pluga no event bus existente; WhatsApp fica fora do v1 |
-| 9.4 | **[Trilha B — WP-2/5] API de ingestão de faturas + painel de status de captura** | Destrava o dev externo por completo |
+### Sprint 9 — "Verdade de Produção" · 13/11 → 27/11
 
-**Gate:** ticket aberto pelo cliente aparece no admin em tempo real; cliente recebe e-mail "sua fatura foi analisada — você pagou R$ X, veja por quê".
+**Trabalho a ser feito:** _"Eu sei exatamente o que está no ar, sei que consigo
+recuperar se cair, e vi o loop inteiro funcionar com cliente de verdade."_
 
----
+É a dívida da v2.0 (S8) somada ao piloto que a Sprint 7 deixou aberto. Curta e
+sem feature nova — de propósito.
 
-### Sprint 10 — "Migração & Go-Live Total" (~1 semana)
+**Fundação**
+- **Fotografia da produção:** qual commit está no ar, `prisma migrate status`,
+  quais envs existem. Rodar o runbook de drift da Sprint 7.1 e deixar o status
+  limpo.
+- **Entrypoint que não derruba o app:** hoje migration falha → `set -e` →
+  crash loop com `restart: always`. Migration falha deve manter a versão
+  anterior no ar e gritar, não reiniciar em loop. Conferir também a espera por
+  `postgres:5432` fixa no script contra o `DATABASE_URL` real do Dokploy.
+- **Backup diário automático + um restore de verdade** feito num banco
+  descartável. Vale para o Postgres **e** para o bucket de PDFs.
+- **Alertas mínimos:** container reiniciou, sync de inversores falhou, webhook
+  da Faturapi com evento `failed`, **saldo da Faturapi abaixo de N dias de
+  uso**. Um canal só (e-mail ou WhatsApp da operação).
+- **Decisão Supabase — encerrada:** fica Postgres + Prisma. Supabase entra
+  apenas como hospedagem gerenciada **se** o Dokploy não entregar backup e
+  restore com esforço baixo nesta sprint. Auth, Storage e SDK do Supabase estão
+  fora do v1.
+- **Mapa do banco:** documento vivo do modelo de dados (20 models hoje) —
+  entidades, relações, quem escreve o quê.
+- **Trocar a senha Enel exposta** no histórico do Bot-Enel **[confirmar se já
+  foi feito]**.
 
-*A base inteira entra no sistema (A7) e a operação real começa.*
+**Piloto (o que a Sprint 7 devia)**
+- 5 clientes reais escolhidos pelo PO, cobrindo: residencial simples, cliente
+  com várias UCs e rateio, um caso de Geração Distribuída (o prédio do Afonso)
+  e pelo menos dois fabricantes de inversor.
+- Para cada um, pelo admin: cadastro → conexão Faturapi com backfill de 12
+  meses → inversor conectado → conferir fatura analisada e geração na tela.
+- **Definir a regra de publicação automática** a partir do que o piloto
+  mostrar: quais conferências uma fatura precisa passar (valor bate com a
+  Faturapi, UC e mês corretos, campos essenciais preenchidos) para sair de
+  `draft` sem ninguém olhar. É isso que move o degrau 3 do funil.
+- Registrar cada problema em `sprint_9_piloto_notas.md` — essa lista é o
+  insumo real das próximas sprints.
 
-| # | Entrega | Detalhe |
-|---|---|---|
-| 10.1 | **Template de planilha** com dicionário de colunas: clientes, usuários, UCs, usinas, inversores, rateios, investimentos | Definido junto com o PO antes de codar |
-| 10.2 | **Importador com dry-run:** valida a planilha, gera relatório de erros/avisos SEM gravar; PO corrige e roda de novo | Ingestão só acontece com dry-run limpo |
-| 10.3 | **Ingestão + reconciliação:** cria/atualiza entidades, vincula tudo, relatório final do que foi criado | Idempotente — rodar 2x não duplica |
-| 10.4 | **Onboarding em massa validado:** todos os clientes logam e veem seus dados | Início da operação real |
-
-**Gate:** 100% da base da Solo Energia dentro do sistema, loop fechado assistido para todos.
-
----
-
-### Contínuo / Fase 4 — Polimento e Crescimento (Sprints 11+)
-
-UX/UI → PWA → Solo Club ofertas reais (trabalho *comercial* do PO, em paralelo, sem consumir dev) → Landing Pages → SEO → Docs. Nada disso bloqueia o loop; nada disso entra antes.
-
----
-
-## 6. WBS — Integração Bot-Enel + Analisador de Contas (A2/A3)
-
-> **Repos:** app = este repo · bot = `C:\Users\mateus\Documents\MSM\Solo-App-v1.1\Bot-Enel` (`temp_bot_enel`, Express :3006, BullMQ/Redis, captcha server) · analisador = `C:\Users\mateus\Documents\MSM\Solo Energia - Analisador de Contas (APP)\solar-bill-clarity`
-
-### Frente 1 — Auto-pull de faturas (o núcleo do escopo do dev)
-
-| WP | Nome | Lado | Dono | Entregável / Aceite |
-|---|---|---|---|---|
-| **WP-1** | **Cofre de credenciais Enel** | App | **Nós (Sprint 8)** | Model `DistributorCredential` criptografado + consentimento registrado + forms admin/cliente + endpoint interno `GET` autenticado por service-token para o bot ler credenciais de forma efêmera |
-| **WP-2** | **API de ingestão de faturas** | App | **Nós (Sprint 9)** | `POST /api/integrations/enel/bills` (service-token): recebe PDF + metadados (UC, mês ref.), **idempotente por UC+mês**, executa o MESMO pipeline do upload manual, responde com status da análise |
-| **WP-3** | **Agendador de captura** | Bot | **Dev externo** | Cron mensal por UC: lê credenciais (WP-1), faz login/captcha (já existe no bot), baixa o PDF da fatura, enfileira na `extraction-queue` |
-| **WP-4** | **Entrega via webhook** | Bot | **Dev externo** | `webhook-queue` → `POST` no WP-2 com retry/backoff; em falha definitiva, reporta erro estruturado |
-| **WP-5** | **Observabilidade + fallback** | App | **Nós (Sprint 9)** | Painel admin: status por UC (última captura, sucesso/falha, motivo); falha marca a UC como "upload manual necessário" — o manual é rede de segurança permanente |
-
-**Aceite da Frente 1:** no mês seguinte à entrega, ≥70% das faturas entram sem toque humano e 100% das falhas ficam visíveis no admin.
-
-### Frente 2 — Rateio automático
-
-| WP | Nome | Lado | Dono | Entregável / Aceite |
-|---|---|---|---|---|
-| **WP-6** | **Endpoint de ordens de rateio** | App | **Nós (Sprint 10+)** | `GET` service-token expondo `CreditAllocation` pendentes (percentuais, vigência, UC) em JSON estruturado |
-| **WP-7** | **Execução no portal + callback** | Bot | **Dev externo** | Bot lê ordens, submete no portal Enel, faz callback de resultado; app marca `applied` — transparência pending vs applied preservada |
-
-### Frente 3 — Paridade com o Analisador de Contas (nosso, não do dev)
-
-| WP | Nome | Lado | Dono | Entregável / Aceite |
-|---|---|---|---|---|
-| **WP-8** | **Auditoria de gap** | App | **Nós (Sprint 7, timebox 1 dia)** | Lista objetiva: quais views/insights do `solar-bill-clarity` (visão mensal por conta, saldo de créditos mês a mês, "por que paguei isso") faltam nas telas Economia/Consumo |
-| **WP-9** | **Fix do input de PDF** | App | **Nós (Sprint 7.1)** | Já no Sprint 7 — é o mesmo bug |
-| **WP-10** | **Port das views faltantes** | App | **Nós (Sprint 9/10, conforme WP-8)** | As telas do app entregam a mesma clareza do analisador standalone |
-
-### Regra de escalonamento (A2)
-
-O dev externo recebe **apenas WP-3, WP-4 e WP-7**, com os contratos (WP-1/2/6) prontos e documentados por nós. Checkpoint a cada sprint: **se WP-3/4 não estiverem entregues até o fim do Sprint 9, nós absorvemos no Sprint 10** — o bot já tem 80% da infraestrutura (captcha, filas, extração); o restante é integração.
+**Sai quando:** `migrate status` limpo em produção, um restore foi feito com
+sucesso, os alertas disparam em teste, e os 5 pilotos têm 12 meses de faturas
+analisadas e geração real na tela.
 
 ---
 
-## 7. Mapa de Dependências (revisado)
+### Sprint 10 — "Casa Cheia" · 28/11 → 18/12
 
-```
-S7: PDF fix ─► pipeline validado ─► piloto 3–5 clientes
-     └─► fila de aprovações ─► onboarding sem buraco negro
-S8: Hub Integrações (instalador + end-user) ─► cofre de credenciais (WP-1)
-S9: Tickets + cockpit admin + notificações ─► API ingestão (WP-2) + status captura (WP-5)
-                                                    │
-Trilha B (dev): WP-3/4 captura+webhook ◄────────────┘  ─► auto-pull ≥70%
-S10: Importador planilha ─► migração total ─► operação real ─► WP-6/7 rateio automático
-```
+**Trabalho a ser feito:** _"Toda a carteira da Solo Energia está aqui dentro,
+com fatura e geração entrando sozinhas, e a equipe opera de uma tela só."_
 
-**Mudança estrutural vs. versão anterior:** o Hub de Integrações subiu para o Sprint 8 (era parte difusa da "Fase 0/1") e as notificações continuam cedo (Sprint 9). A migração total via planilha ancorou o fim do v1 (Sprint 10), com piloto pequeno já no Sprint 7.
+A base inteira entra em modo silencioso, a tempo de pegar o **ciclo zero**
+(faturas de dezembro).
+
+- **Importador da base com dry-run obrigatório.** Fonte: a planilha/exportação
+  de onde a base vive hoje **[confirmar: Jestor, ERP novo ou planilha]**.
+  Colunas: cliente, usuários, UCs (com nº do cliente Enel), usinas, inversores,
+  rateios, regras de cobrança e pagadores da GD, investimentos. Valida, gera
+  relatório de erros sem gravar, só grava com dry-run limpo, idempotente.
+  _Se a base tiver menos de ~30 clientes, o importador vira um roteiro de
+  cadastro pelo admin e o tempo vai para o cockpit._
+- **Conexão em massa na Faturapi:** uma conexão por login Enel, descoberta das
+  UCs, vínculo e backfill de 12 meses — o fluxo já existe por cliente; falta a
+  operação em lote e a fila de "UCs descobertas sem dono".
+- **Hub de Integrações — modo instalador.** A Solo conecta as contas de
+  instalador de cada fabricante, enxerga todas as usinas e atribui cada uma ao
+  cliente certo. É o que coloca a frota inteira no ar sem pedir nada ao
+  cliente.
+- **Saúde da frota:** inversor offline, buraco de telemetria e geração zerada
+  em horário de sol viram estado visível por usina.
+- **Cockpit do admin** — a tela de abertura da operação:
+  - o **funil do §5** do mês corrente;
+  - a fila única "pede ação": aprovações, faturas em revisão, falhas de
+    captura, credenciais inválidas, inversores offline, cobranças GD vencidas;
+  - a visão 360° por cliente (UCs, usinas, faturas, rateio, GD, histórico).
+- **Fechamento técnico em paralelo:** zerar os erros de `tsc` e desligar
+  `ignoreBuildErrors`; fechar os dois buracos de escopo anotados no `todo.md`
+  (`requireRole('master')` em `seed-consumo`/`admin/faqs`; `?clientId=` em
+  `/api/economia/bills`).
+
+**Sai quando:** 100% dos clientes ativos, UCs e usinas estão cadastrados; ≥ 95%
+das UCs monitoradas; 100% das usinas instaladas pela Solo com telemetria; e a
+equipe passa uma semana operando só pelo cockpit, sem planilha paralela.
+
+> **Ciclo zero (faturas de dezembro):** primeira medição real do funil, sem
+> cliente olhando. O resultado calibra a regra de publicação automática e
+> decide quanto esforço de IA/layout entra na S11.
 
 ---
 
-## 8. O Que NÃO Fazer no V1
+### Sprint 11 — "O Mês Explicado" · 19/12 → 15/01
 
-Mantém a lista original (CRM, multi-tenant completo, dashboard customizável, mobile nativo, mapa de usinas) **com duas revisões**:
+**Trabalho a ser feito:** _"Todo mês eu recebo uma mensagem que me diz, em 30
+segundos, quanto paguei, por quê, e se a minha usina fez a parte dela."_
 
-| Item | Status | Motivo |
-|---|---|---|
-| ~~O&M Tickets~~ → **Ticket simples entra (Sprint 9)** | ⚠️ Revisado | O app é o backend de suporte da Solo Energia (A6). O que continua fora: SLA, roteamento de equipe, agenda de manutenção preventiva |
-| Pagamento de fatura in-app | ❌ Fora | Escopo financeiro/regulatório de v2 |
-| Correlação clima × geração; previsão por telemetria | ❌ Fora | Produto v1.5+; o v1 responde "por que paguei isso?" |
-| API de troca de titularidade | ❌ Fora | Frequência baixa; manual resolve |
-| WhatsApp como canal | ❌ Fora | E-mail primeiro; WhatsApp se engajamento baixo |
-| Novos providers além de Hoymiles/Solis/Deye | ⏸️ Por demanda | O botão "solicitar integração" (8.5) gera a fila real de demanda |
+É a sprint que transforma dados em produto. Quatro semanas no calendário, três
+de trabalho — o recesso de fim de ano está dentro.
+
+- **Trilho de notificações.** Model `Notification`, central no app e e-mail,
+  ligados aos eventos que **já são emitidos** e hoje caem no vazio: fatura
+  analisada, vencimento próximo, fatura vencida, anomalia na fatura,
+  credencial Enel inválida, problema de geração. Convites e cobranças da GD
+  migram de `lib/mail.ts` para o mesmo trilho.
+- **O resumo do mês** — a peça central do v1. Um e-mail (e uma tela) por
+  cliente: quanto pagou, quanto pagaria sem solar, o que a usina gerou contra o
+  esperado, para onde foram os créditos, o saldo que sobrou, e uma frase da IA
+  explicando a variação contra o mês anterior.
+- **Cruzamento geração × fatura** — o diferencial que só o Solo App tem:
+  - geração real do período de medição da Enel (as datas de leitura da fatura
+    filtram a telemetria) contra a energia injetada que a fatura declara;
+  - geração esperada (potência instalada) contra a realizada;
+  - rateio cadastrado contra os créditos que cada UC de fato recebeu.
+  Divergência vira alerta para o admin antes de virar reclamação do cliente.
+- **Paridade com o Analisador** (WP-8): grade de 12 meses por UC com
+  cartões-resumo do ano; evolução do saldo de créditos mês a mês; FAQ
+  contextual que abre o chat com a pergunta pronta; `creditExpiryDate` na tela;
+  **correção do bug que mostra kWh como R$** (`technical-data-viewer.tsx`).
+- **Geração ao vivo no cockpit do cliente** — trocar o `liveGenerationKw = 0`
+  fixo pela última leitura real. Polling simples; WebSocket não é v1.
+
+**Sai quando:** o resumo de dezembro foi gerado para a base inteira (enviado só
+aos pilotos e à equipe), as divergências geração × fatura aparecem no cockpit,
+e os 5 pilotos confirmam que entenderam o próprio mês sem ajuda.
 
 ---
 
-## 9. Riscos
+### Sprint 12 — "Portas Abertas" · 16/01 → 05/02
+
+**Trabalho a ser feito:** _"Recebi o convite, entrei pelo celular, e a minha
+energia já estava lá. Tenho orgulho de mostrar isso para alguém."_
+
+A base inteira recebe acesso — em ondas, com o produto já cheio de dados.
+
+- **Convite em ondas:** 10 clientes próximos → 30% → 100%, com uma semana entre
+  ondas para corrigir o que aparecer. Convite em massa pelo admin, com reenvio
+  e status por cliente.
+- **Primeiro acesso:** definir senha → aceite de termos e política de
+  privacidade → tela "o seu mês" já preenchida. Nada de checklist vazio.
+- **LGPD de verdade:** termos de uso, política de privacidade, registro do
+  consentimento para captura de fatura, e o caminho para o cliente revogar e
+  pedir exclusão. Contrato de operador com a Faturapi assinado.
+- **Autosserviço do cliente** (o que na v2.0 era pré-requisito e agora é
+  conveniência): "Conectar minha Enel" e "Conectar meu inversor" pelo próprio
+  cliente, reaproveitando os fluxos do admin. Inclui "Solicitar integração"
+  para fabricantes não suportados.
+- **Tickets mínimos de suporte:** o cliente abre (manutenção, problema,
+  dúvida), o admin responde numa fila dentro do cockpit, cada mudança notifica.
+- **Mobile e acabamento:** PWA instalável (manifest, ícones, tela inicial) e
+  passada de celular nas cinco telas que importam — Controle, conta do mês,
+  Energia, Consumo, Suporte. Estados vazios, light/dark, hierarquia visual. A
+  trilha de UI fecha aqui com critério: essas cinco telas, não o app inteiro.
+- **Solo Club — decisão de lançamento (§8).**
+
+**Sai quando:** 100% dos clientes ativos foram convidados, ≥ 60% entraram, o
+app passa no teste do celular de três clientes reais, e nenhum ticket da
+primeira onda ficou sem resposta.
+
+---
+
+### 🚀 Ciclos de prova e lançamento · janeiro e fevereiro → março/2027
+
+O lançamento não é uma data, é uma condição. Os ciclos correm em paralelo às
+sprints 11 e 12 — o trabalho de março é só estabilizar.
+
+- **Ciclo 1 (faturas de janeiro):** primeira prova com clientes vendo. Resumo
+  do mês enviado a quem já foi convidado.
+- **Ciclo 2 (faturas de fevereiro):** base inteira dentro e convidada.
+
+**O v1 está lançado quando, nos dois ciclos:**
+
+- [ ] 100% dos clientes ativos têm acesso funcionando
+- [ ] ≥ 85% das faturas entraram sozinhas e ≥ 70% foram publicadas sem toque
+      humano; 100% das falhas apareceram no cockpit
+- [ ] 100% das usinas instaladas pela Solo mostram geração real
+- [ ] Todo cliente recebeu o resumo do mês
+- [ ] Nenhum incidente de produção sem alerta; backup diário com restore
+      testado no período
+- [ ] A operação da Solo rodou sem planilha paralela
+- [ ] O custo por UC/mês (Faturapi + IA) está medido e cabe na conta (§9)
+
+**Previsão honesta:** lançamento declarado na **primeira quinzena de março de
+2027**. A v2.0 mirava a virada do ano; ela dependia de uma fundação que não
+fechou em outubro. O atalho possível é contar dezembro como ciclo 1 — só vale
+se a S10 fechar antes das faturas de dezembro saírem e o PO aceitar provar o
+primeiro ciclo sem o cliente vendo.
+
+---
+
+## 7. Quem faz o quê
+
+A integração Faturapi mostrou que o time tem duas frentes reais. O roadmap usa
+isso em vez de fingir uma fila única.
+
+| Frente | Dono | S9 | S10 | S11 | S12 |
+| --- | --- | --- | --- | --- | --- |
+| **Plataforma e integrações** | Sérgio | Produção, drift, backup, alertas | Conexão em massa Faturapi, hub instalador, saúde da frota | Cruzamento geração × fatura, geração ao vivo | Autosserviço Enel/inversor, PWA |
+| **Produto e operação** | Mateus + Claude Code | Piloto, regra de publicação, mapa do banco | Importador, cockpit do admin, fechamento de tipos | Notificações, resumo do mês, paridade do analisador | Convite, primeiro acesso, tickets, acabamento |
+| **Negócio** | Mateus (PO) | Escolher pilotos; contrato e preço Faturapi | Base de clientes saneada; logins Enel e contas de instalador em mãos | Curadoria de ofertas do Club; texto do resumo do mês | Termos e política; comunicação do lançamento |
+
+A coluna "Negócio" é caminho crítico tanto quanto o código: sem a base saneada
+e os logins em mãos na S10, não há ciclo zero.
+
+---
+
+## 8. Decisões tomadas nesta versão
+
+| # | Decisão | Por quê |
+| --- | --- | --- |
+| D1 | **Faturapi é o caminho de captura do v1.** | Já está em `main`, testada, e tira de nós a manutenção de um robô contra o portal da Enel. |
+| D2 | **Bot-Enel sai do caminho crítico e vira plano B documentado.** A "Trilha B" da v2.0 está encerrada. | Não se mantém dois caminhos de captura antes de lançar. Ele volta se a Faturapi falhar no critério do §9 — e segue sendo o candidato natural para o rateio automático no portal (v1.1). |
+| D3 | **Sem cofre de credenciais Enel no nosso banco.** | A senha vai direto à Faturapi. Menos superfície, menos passivo. |
+| D4 | **Banco: Postgres + Prisma ficam.** Supabase só como hospedagem, e só se o backup no Dokploy não sair na S9. | A dor era visibilidade e drift, não o motor. |
+| D5 | **Admin conecta a base; autosserviço do cliente vai para a S12.** | Destrava o ciclo zero sem depender de nenhum cliente e garante primeiro login com dados. |
+| D6 | **Upload manual continua para sempre.** | É a rede de segurança de qualquer falha de captura e o caminho para distribuidoras fora da cobertura. |
+| D7 | **Solo Club só aparece no lançamento se tiver ≥ 5 ofertas reais.** Senão, fica oculto para o cliente e entra no v1.1. | Clube vazio comunica abandono. O código está pronto; o que falta é comercial. A indicação continua ativa em qualquer cenário. |
+| D8 | **UI fecha em cinco telas, não no app inteiro.** | "Melhorar a UI" sem fronteira é o risco clássico de nunca lançar. |
+
+---
+
+## 9. A dependência Faturapi — o que precisa estar resolvido
+
+É a peça mais nova e mais crítica do v1. Quatro frentes, todas na S9 ou S10:
+
+- **Comercial:** preço por extração, forma de recarga do saldo, SLA, contrato
+  de operador de dados (LGPD). **[confirmar a relação atual com o fornecedor]**
+- **Custo unitário:** o painel já lê saldo e uso. Falta transformar em
+  **R$ por UC por mês** (captura + análise de IA) e decidir se o backfill de 12
+  meses para a base inteira cabe no orçamento.
+- **Operacional:** alerta de saldo baixo, alerta de `credentials_invalid` e de
+  UC `overdue`, reprocessamento de evento com falha (já existe, por evento).
+- **Cobertura:** o tipo declara `enel-ce`. Clientes de outras distribuidoras
+  **[confirmar se existem na base]** ficam no upload manual no v1.
+
+**Critério de acionamento do plano B:** se nos ciclos zero e 1 a captura
+automática ficar abaixo de 70%, ou houver uma indisponibilidade que perca um
+ciclo, o Bot-Enel (segunda via por nº do cliente + CPF, sem senha) volta para o
+roadmap como segundo caminho, plugado no mesmo webhook.
+
+---
+
+## 10. Riscos que podem atrasar o lançamento
 
 | Risco | Prob. | Impacto | Mitigação |
-|---|---|---|---|
-| **Dev externo atrasa WP-3/4** | **Alta (já está atrasado)** | Alto | Contratos prontos por nós (WP-1/2/6); checkpoint por sprint; absorção no Sprint 10 se necessário |
-| Scraping Enel quebra (captcha/layout) | Alta | Alto | Manual como fallback permanente (WP-5); InfoSimples como plano B pago |
-| IA erra extração em layouts não vistos | Média | Alto | Piloto do Sprint 7 valida com PDFs reais ANTES do auto-pull |
-| Credenciais (Enel + inversores end-user) = passivo LGPD | Média | Alto | Um cofre único criptografado, consentimento registrado, acesso efêmero, log de uso |
-| Migração via planilha com dados sujos | Média | Médio | Dry-run obrigatório com relatório de erros antes de gravar (10.2) |
-| Scope creep no Hub de Integrações | Média | Médio | Sprint 8 fecha com 3 providers ativos; resto é logo "em breve" |
+| --- | --- | --- | --- |
+| Produção em estado desconhecido; drift derruba o app num deploy | Média | Alto | S9 inteira; entrypoint que não entra em crash loop |
+| Faturapi fora do ar, sem saldo ou mudando preço | Média | Alto | Alerta de saldo, contrato, upload manual permanente, plano B com gatilho (§9) |
+| Base de clientes suja ou espalhada (Jestor, ERP, planilhas) | Alta | Alto | Dry-run obrigatório; saneamento é tarefa do PO na S9, antes do importador |
+| Logins Enel desatualizados → muitas UCs em `needs_credentials` | Alta | Médio | Ciclo zero existe para isso; fila no cockpit; segunda via como fallback |
+| IA erra em layouts de fatura reais; fila de revisão vira gargalo | Média | Médio | Piloto com layouts variados; dados estruturados da Faturapi têm precedência sobre a IA; regra de publicação conservadora no início |
+| Recesso de fim de ano come a S11 | Alta | Médio | S11 já planejada com três semanas úteis em quatro |
+| Sérgio com disponibilidade parcial | Média | Alto | Frentes separadas (§7); S10 é a única sprint onde as duas frentes se travam |
+| Primeiro contato do cliente decepciona | Média | Alto | Cliente só entra com 12 meses de dados; ondas de 10 → 30% → 100% |
+| UI vira poço sem fundo | Média | Médio | D8: cinco telas, critério de saída explícito |
+| Custo de IA + Faturapi não fecha por UC | Baixa | Alto | Medir no piloto (S9), antes do backfill em massa |
 
 ---
 
-## 10. Resumo Executivo (uma tela)
+## 11. O que eu preciso do PO para travar este plano
 
-1. **Sprint 7 — Destravar:** PDF fix, fila de aprovações (bug confirmado no código), cron de telemetria, deploy, piloto com 3–5 clientes reais. *O produto funciona de verdade, no ar.*
-2. **Sprint 8 — Hub de Integrações:** onboarding de inversores nos dois modos (instalador libera / end-user conecta), grid estilo GDASH, cofre de credenciais. *Onboarding limpo + vetor de escala.*
-3. **Sprint 9 — Suporte & Notificações:** tickets, cockpit admin, e-mail com 4 eventos, API de ingestão pronta para o bot. *O app vira o backend de suporte da Solo e fala com o cliente.*
-4. **Sprint 10 — Migração & Go-Live:** importador de planilha com dry-run, base 100% dentro, rateio automático na sequência. *Operação real.*
-5. **Trilha B em paralelo:** dev externo entrega só WP-3/4/7 com contratos prontos; se não entregar até o fim do Sprint 9, absorvemos.
+Seis respostas mudam datas ou escopo. Enquanto não chegam, o roadmap assume a
+hipótese entre parênteses.
 
-Métrica que governa tudo: **clientes com loop fechado / mês, ≥70% sem toque humano.**
-
----
----
-
-# 📎 Apêndice — Visões Originais
-
-> Conteúdo original deste documento, preservado na íntegra para referência:
-> a visão do PM Mateus e a análise do engenheiro AGY.
-
----
-
-View of the Project Manager: Mateus
+1. **Produção hoje:** o `main` @ `5b51573` está deployado e o `migrate status`
+   está limpo? _(Hipótese: está no ar com a Faturapi — os fixes de 06/11
+   parecem vir de teste real — mas sem verificação formal.)_
+2. **Tamanho e origem da base:** quantos clientes, UCs e usinas, e onde está a
+   fonte da verdade — Jestor, o ERP novo no Replit, planilha? _(Hipótese:
+   dezenas de clientes, exportação em planilha.)_ Isso decide se a S10 tem um
+   importador ou um roteiro.
+3. **Faturapi:** qual é a relação comercial, o preço por extração e quem
+   recarrega o saldo? _(Hipótese: fornecedor externo, pré-pago.)_
+4. **Senha Enel exposta no Bot-Enel:** já foi trocada?
+5. **Disponibilidade do Sérgio** até março. _(Hipótese: meio período.)_
+6. **Data:** março/2027 serve, ou existe um compromisso externo que obrigue a
+   antecipar? Antecipar significa cortar S12 (autosserviço, tickets e PWA vão
+   para o v1.1), não comprimir S9 e S10.
 
 ---
 
-## 🗺️ Roadmap Estratégico — Solo App v1
+## 12. Fora do v1 (de propósito)
 
-> **Propósito:** Este documento define a visão estratégica, sequenciamento e
-> lógica de negócio para o lançamento do Solo App v1 em produção.
->
-> **Data:** 2026-07-02
-> **Visão:** Solo Ventures — plataforma de software para energia solar
-> **Produto:** Solo App — app do cliente final + admin da operadora
-
----
-
-### Sumário Estratégico
-
-1. [Princípios Estratégicos](#princípios-estratégicos)
-2. [Os 13 Pontos do V1](#os-13-pontos-do-v1)
-3. [Mapa de Dependências](#mapa-de-dependências)
-4. [Sequenciamento Estratégico — Sprint Series](#sequenciamento-estratégico)
-5. [O Que NÃO Fazer no V1](#o-que-não-fazer-no-v1)
+| Item | Por quê | Quando |
+| --- | --- | --- |
+| Rateio e troca de titularidade automáticos no portal Enel | Exige robô próprio; o v1 confere o rateio, não o executa | v1.1 |
+| Segundo caminho de captura (Bot-Enel) | Só se o gatilho do §9 disparar | Condicional |
+| WhatsApp como canal de notificação | E-mail primeiro; WhatsApp se a abertura for baixa | v1.1 |
+| Pagamento in-app, boleto/PIX, gateway | Escopo financeiro e regulatório | v2 |
+| Previsão de geração e correlação com clima | O v1 responde "por que paguei isso?" | v1.5 |
+| Geração em tempo real por WebSocket/SSE | Polling da última leitura resolve | Pós-v1 |
+| Fusão profunda das telas de Energia e Consumo, redesenho "Carteira de Energia" | Os hubs atuais funcionam; é refino, não lançamento | Pós-v1 |
+| Planos Free/Pro e permissionamento por plano | Só com clientes fora da base Solo | Pós-v1 |
+| Multi-tenant, white-label, CRM, O&M completo | A Solo é o único operador | Gatilho: 2º integrador |
+| App nativo, mapa de usinas, dashboard customizável | PWA resolve | Pós-v1 |
+| SEO, landing pages, documentação pública | Aquisição só depois de reter | Pós-v1 |
+| Outras distribuidoras além da Enel CE | Segue a cobertura da Faturapi e a demanda real | Pós-v1 |
 
 ---
 
-### Princípios Estratégicos
+## 13. Em uma tela
 
-**O Core Loop do Valor:**
+1. **S9 — Verdade de Produção (até 27/11):** produção conferida, backup com
+   restore, alertas, 5 pilotos com o loop inteiro funcionando.
+2. **S10 — Casa Cheia (até 18/12):** a base inteira dentro pelo admin, fatura e
+   geração entrando sozinhas, cockpit de operação. **Ciclo zero em dezembro.**
+3. **S11 — O Mês Explicado (até 15/01):** notificações, resumo do mês,
+   cruzamento geração × fatura, paridade com o analisador.
+4. **S12 — Portas Abertas (até 05/02):** convite em ondas, primeiro acesso,
+   LGPD, tickets, autosserviço, PWA.
+5. **🚀 Lançamento (março/2027):** dois ciclos — janeiro e fevereiro — com o
+   funil batido.
 
-```
-Dados entram sozinhos  →  IA processa e explica  →  Admin opera sem dor  →  Cliente ama e fica  →  Escala acontece
-       (A)                      (B)                       (C)                     (D)                  (E)
-```
-
-Cada bloco depende do anterior. Pular etapas gera dívida técnica de produto.
-
-**Regras de Decisão:**
-
-1. **Cliente propõe, Solo valida, automação executa** — core contract do v1
-2. **IA explica, não decide** — IA dá clareza, humano decide
-3. **Transparência radical** — status real sempre visível (pending vs applied)
-4. **Mobile first, web melhor** — toda feature funciona em mobile
-5. **Dado que não entra = não existe** — automatizar ingestão é prioridade máxima
-6. **Valor real > funcionalidade nova** — cada sprint deve entregar algo que o cliente sente
+**A frase que orienta cada decisão até lá:** _se não ajuda a fatura entrar
+sozinha, a geração aparecer de verdade ou o cliente entender o próprio mês,
+espera._
 
 ---
 
-### Os 13 Pontos do V1
-
-For have the Solo App v1 in production we need to build and deliver these points:
-
-**1. Consumo:** Integrate the automatic bill pull of the Enel inside the workflow of the system with an Onboarding Page to have the credentials of the clients to can made the pull, also the microservice of the enel whel integrated.
-
-**2. Consumo:** Integrate the analizador project inside the workflow of the app trough the complete frontend to input manually or autopull and generate total descriptive in multistep analyzes of the billing, made the ocr of the billing and have all the data stored, run the analyzes, extract the credits that is flag in the billing, analyze if the rateios is running correctly, made the report, trigger some notification or flag if something is out of the desired and have the posibility to client talk with your own account.
-
-- Example of error in AI analyze: Erro na análise Object storage upload failed: 404 <?xml version="1.0" encoding="UTF-8"?> <Error><Code>NoSuchBucket</Code><Message>The specified bucket does not exist</Message>...
-
-- In the visualization for the per account we can have something more aproximade of the analizador project with the reference month: "C:\Users\mateus\OneDrive\Desktop\MSM\Solo Energia - Painel de Cliente (APP)"
-
-- We want something like: Day x, pull account, register in the right place / monthly / client, run analyzes, take all the data and organize correctly: Generation, Consuption, Injected, Credits, Compare with the Rateios, see if the Solar generate the proposed and also if supplier all the energy necessary, understand the values that was paid, like the telemetry of the account but also comparede with all the other thing: generation telemetry, rateios, potency of the system, prevision of generation based in the telemetry but also the correlation between potency and real wether data, the idea is put the client in the real control of the energy, to this we need to thin back to the begin to understand what generate value for the client and how to build this information, put them in the right place and utilize ai to empower.
-
-- storage credits balance, monthly and month to month to client can see this variation.
-
-- an clear information: why the client paid this value this month? with all the data and information organized in the right place.
-
-- About the table of historic, to have the real consumo of the enel, instant consumo, injected and generated to have this balance we also need have the correlation with the data of the track period of the Enel like medição days, with it we will fetch this days like an filter of our database points of monitoring.
-
-- Rateio: We need to develop the api for do the Rateio automatically.
-- Also develop the api for the owner change automatically.
-
-https://infosimples.com/consultas/contas-enel-ce-download/
-https://github.com/mpfarias/tarifas-energia-api
-
-- Pay billing inside the app, send the payment to the responsible for that account.
-
-**3. Energia:** We need to have an onboarding process to conect the inverter.
-
-Has the providers integrations api and will scaling with more inverters and after have an easy way of the client conect your inverter in platform and also the admin.
-
-- Have an full vision picture for all the Usinas (Plants) of the client with the real time data and all the inverters, and so can filter by plant, inverter, data, etc.
-
-- Have an specific view for each plant, inverter to can analyze the data trough the time.
-
-- bring more telemetry data if possible of the apis
-
-- have the roadmap of the suppliers to integrate, read here: C:\Users\mateus\Documents\MSM\Solo-App-v1.1\Solo-App-V.1-TS\scripts\Planning\benchmarking_1_gdash.md
-
-to know how to work better in this integrations session.
-
-- Improve the view of the data and also have the inverter section to see if the % of the potency in the moment, some notification of problem, internet connection and so on.
-
-- Have the filter for specific days like: day 3 to 7 etc.
-
-**4. Notifications:** Have an workflow for notifications:
-
-- New billing
-- Billing with issues
-- Vencimento day of the billing
-- Payment done
-- report of the month
-- generation issues
-
-**5. Solo Club:**
-
-- Imporve the Solo Club logic
-- Input real offers
-
-**6. Improve the Admin page** to have full suport control, 360 system view, granular client control and permissioning, onboarding (have to function like the backend support system of Solo Energia)
-
-**7. Populate the System** with the real clients data.
-
-**8. Create the permissioning logic** with the evolving subscription: like plan free - Generation only, plan pro: full system use.
-
-**9. refining the ux / ui** with the design of the pages, improve the light / dark mode, refining the desigh of the charts and visual hierarchy.
-
-**10. adapt to mobile,** responsiveness, pwa and possbilite of native app.
-
-**11. SEO, tracking and growth.**
-
-**12. Full docs.**
-
-**13. Landing Pages.**
-
----
-
-### Mapa de Dependências
-
-```
-Auto Pull Enel (1) ──► Analyzer Completo (2) ──► Notificações (4)
-       │                                              │
-       │                                              ▼
-       └──────────────────────┐              Admin 360° (6)
-                              │                  │
-Inversor Onboarding (3) ──────┼──────────────────┤
-                              │                  │
-                              ▼                  ▼
-                     Permissionamento (8) ◄── Planos (8)
-                              │
-                              ▼
-                     Solo Club (5) ──► UX/UI (9) ──► Mobile (10)
-                                                          │
-                                                          ▼
-                                                  SEO (11) + Docs (12) + LPs (13)
-```
-
-**Dependências críticas:**
-
-- **Item 1 (auto pull)** bloqueia **item 2 (analyzer)** em escala — sem fatura automática, analyzer depende de upload manual
-- **Item 3 (inversor onboarding)** é independente de 1/2 — pode rodar em paralelo
-- **Item 8 (permissionamento)** é pré-requisito para produção real com múltiplos planos
-- **Item 6 (admin 360°)** depende de 1, 2, 3 estarem funcionando — sem dados, admin não tem o que mostrar
-- **Itens 11-13 (growth)** só fazem sentido depois que o produto está rodando e retendo
-
----
-
-### Sequenciamento Estratégico
-
-#### Sprint Series A — "Auto-pilot" (Data In)
-
-**Objetivo:** Dados entram sozinhos. Fim da dependência de processos manuais.
-
-| Item | Descrição | Justificativa |
-|---|---|---|
-| **1** | Auto pull Enel + onboarding credenciais | Sem isso, toda análise de consumo depende de upload manual |
-| **3** | Onboarding inversor + providers API scaling | Sem isso, novos clientes não entram no fluxo de geração |
-
-**Por que primeiro:** Itens 1 e 3 são os **gargalos de toda a cadeia de valor**. Tudo que vem depois depende deles. Rodam em paralelo por serem independentes.
-
-**Critério de sucesso:** Novo cliente conecta seu inversor e tem faturas puxadas automaticamente em < 5 minutos de onboarding.
-
----
-
-#### Sprint Series B — "AI Engine" (Core Processing)
-
-**Objetivo:** Transformar dados brutos em informação de valor com IA explicativa.
-
-| Item | Descrição | Justificativa |
-|---|---|---|
-| **2** | Analyzer completo (OCR + extração + análise + reports + notificações) | Diferencial competitivo mais forte do Solo App |
-| **7** | Povoar com dados reais de clientes | Validação real do analyzer em produção |
-
-**Por que segundo:** O analyzer é o coração do produto — entrega o valor que o cliente sente. Mas ele só funciona se os dados estiverem entrando (Series A).
-
-**Critério de sucesso:** Cliente recebe fatura, sistema puxa automaticamente, analisa com IA e gera report completo em < 60 segundos.
-
----
-
-#### Sprint Series C — "Ops Hub" (Operations)
-
-**Objetivo:** A Solo Energia opera dezenas de clientes sem trabalho manual.
-
-| Item | Descrição | Justificativa |
-|---|---|---|
-| **6** | Admin 360° — visão completa + controle granular | Hub de operações para equipe Solo |
-| **4** | Notificações — billing, vencimento, issues, reports | Redução de chamados de suporte |
-| **8** | Permissionamento por plano (Free vs Pro) | Modelo de negócio + gating de features |
-
-**Por que terceiro:** Admin precisa de dados (A) e análises (B) para agir. Notificações só fazem sentido quando há eventos para notificar.
-
-**Critério de sucesso:** Admin vê status de todos os clientes em uma tela, recebe alertas proativos, gerencia onboarding sem sair do sistema.
-
----
-
-#### Sprint Series D — "Client Delight" (Retenção)
-
-**Objetivo:** Transformar cliente satisfeito em cliente fiel e promotor.
-
-| Item | Descrição | Justificativa |
-|---|---|---|
-| **5** | Solo Club com ofertas reais | Ecossistema de incentivos (ninguém no mercado tem) |
-| **9** | UX/UI refinement + empty states + micro-animações | Percepção de qualidade premium |
-| **10** | Mobile / PWA / push / biometria | Mercado mobile-first brasileiro |
-
-**Por que quarto:** Clube e UX são diferenciais de **retenção**, não de aquisição. Primeiro o produto precisa funcionar (A+B+C).
-
-**Critério de sucesso:** Cliente abre o app todo dia (engajamento mensal > 80%), indica amigos espontaneamente (NPS > 70).
-
----
-
-#### Sprint Series E — "Growth" (Escala)
-
-**Objetivo:** Escalar aquisição e preparar o terreno para multi-tenant.
-
-| Item | Descrição | Justificativa |
-|---|---|---|
-| **11** | SEO + analytics + tracking | Aquisição orgânica |
-| **12** | Documentação completa | Pré-requisito para terceiros usarem a plataforma |
-| **13** | Landing Pages | Aquisição paga/orgânica |
-| — | Preparação multi-tenant (schema TenantConfig) | "Prepare the soil, plant later" |
-
-**Por que quinto:** SEO e LPs trazem tráfego, mas se o produto não retém, o tráfego é desperdiçado.
-
-**Multi-tenant:** Não implementar agora. Apenas preparar schema (campo `tenantId` opcional, `TenantConfig` model). O gatilho para implementar de verdade é quando um segundo integrador quiser usar a plataforma.
-
-**Critério de sucesso:** Tráfego orgânico crescente, clientes se autodocumentam, primeiro integrador avalia a plataforma.
-
----
-
-### O Que NÃO Fazer no V1
-
-| Item | Motivo | Quando Fazer |
-|---|---|---|
-| **CRM de Vendas** (pipeline, leads, kanban) | Solo Energia não é integradora que vende para terceiros | Pós-v1 se entrar em mercado de integradores |
-| **O&M Tickets** (chamados de manutenção) | Solo opera usinas próprias — ticket é complexidade desnecessária | Pós-v1 se multi-tenant com integradores |
-| **Multi-tenant completo** | Solo Energia é único cliente hoje. Refatorar agora = risco sem retorno | Gatilho: segundo cliente integrador |
-| **Dashboard customizável** (drag-and-drop) | Legal mas valor marginal vs esforço para v1 | Pós-v1 |
-| **Mobile nativo (React Native/Expo)** | PWA resolve para v1 | Pós-v1 validado |
-| **Mapa de usinas (Google Maps)** | Visualmente legal, não crítico para o core loop | Pós-v1 |
-| **Relatórios automáticos p/ cliente** | Killer feature, mas depende de A+B+C sólidos | Sprint Series C/D |
-
----
-
-### Apêndice: Referências
-
-- [Benchmarking GDASH → Solo App](./benchmarking_1_gdash.md) — Análise competitiva completa
-- Commits base: Sprint 5 (Economia), Sprint 6 (Consumo), Sprint 6.1 (Controle fixes)
-- Arquitetura: Next.js 15 + DDD + Prisma + PostgreSQL + Gemini AI
-
----
-
-### 🛡️ Flag: AGY — Análise Estratégica, Priorização e Caminho Crítico (Integração Bot-Enel)
-
-Após analisar o status atual da base de código do **Solo App v1** e a existência do projeto autônomo de automação **`Bot-Enel`** (localizado em `../Bot-Enel`), apresento uma revisão estratégica focada em **otimização de esforço, caminho crítico e sequenciamento de entrega**. 
-
-Não estamos construindo robôs de captura e automação do zero. O trabalho do desenvolvedor disponível é de **integração**, o que reduz drasticamente os prazos e redefine o que é gargalo.
-
----
-
-#### 1. 🗺️ O Caminho Crítico para Produção (Critical Path)
-
-O objetivo principal é colocar o aplicativo no ar com o menor atrito técnico possível, validando o valor no mundo real.
-
-```
-[Lançamento Base: Dia 1]              [Lançamento Auto: Semana 2]            [Lançamento Ops: Semana 4]
-   Manual Upload & IA      ────────►    Integração Bot-Enel      ────────►    Automação de Rateio (Enel)
-   (Já está pronto!)                    (Captura Automática)                  (Envio Automático via Bot)
-```
-
-1.  **Fase 0 (Pronta no Main): Upload Manual + IA + Inversores (Dia 1)**
-    *   *Por que:* A infraestrutura de upload de faturas, OCR com Gemini/Claude, e onboarding básico de inversores já está integrada e testada localmente. O aplicativo pode ir para produção imediatamente neste modelo semi-assistido.
-2.  **Fase 1: Integração de Ingestão de Dados (Bot-Enel Auto-Pull) (Semana 2)**
-    *   *Por que:* Conectar o projeto `Bot-Enel` existente para buscar as faturas. O cliente digita as credenciais Enel, o app as armazena de forma criptografada, o bot busca a fatura em background e envia para a API do Solo App via webhook.
-3.  **Fase 2: Integração de Operações (Automação de Rateio) (Semana 4)**
-    *   *Por que:* O cliente ajusta os percentuais no Solo App, e o desenvolvedor integra a API de regras do Solo App com a rotina de envio de rateio do `Bot-Enel`, que entra no site da distribuidora e executa a operação.
-
----
-
-#### 2. 🔗 Correlações e Dependências de Integração
-
-A integração do `Bot-Enel` conecta três módulos do Solo App:
-
-*   **Criptografia de Credenciais ↔ Bot-Enel:** Para que o `Bot-Enel` busque faturas em background, o Solo App precisa criptografar de forma segura as credenciais de acesso da distribuidora do cliente no banco. O bot deve decodificar isso de forma efêmera e segura na execução.
-*   **Webhook de Entrada ↔ Pipeline de IA:** O `Bot-Enel` funciona como um "cliente automático". Ao puxar o PDF da fatura, o bot deve disparar um POST para o endpoint `/api/client/energy-bills/upload`. Esse endpoint executará o *mesmo* pipeline de IA que processa uploads manuais, garantindo reaproveitamento de 100% do motor de IA.
-*   **Tabela `credit_allocation` ↔ Script de Rateio:** As regras configuradas na tabela `credit_allocation` (percentuais, datas de vigência) devem ser expostas em um endpoint estruturado JSON para que o desenvolvedor do `Bot-Enel` consiga ler as ordens de rateio pendentes e submetê-las ao portal da Enel.
-
----
-
-#### 3. 🎯 Matriz de Priorização para Go-Live
-
-Esta matriz divide o backlog entre o que é **essencial para o lançamento imediato** e o que pode ser construído **em paralelo ou postergado** para otimizar o tempo do desenvolvedor.
-
-| Item / Funcionalidade | Prioridade | Esforço (com Bot-Enel) | Justificativa Estratégica |
-|---|---|---|---|
-| **1. Upload Manual + IA** | ⭐ **Crítica (Dia 1)** | Praticamente Zero | Já está integrado no `main`. Serve como o fallback imediato caso a automação do portal caia. |
-| **2. Conexão do Inversor** | ⭐ **Crítica (Dia 1)** | Baixo (Já mapeado) | Essencial para cruzar geração real com dados de consumo. Os drivers (Solis, Deye, Hoymiles) já existem. |
-| **3. Cofre de Credenciais (Enel)** | 🟢 **Alta (Fase 1)** | Baixo | Tela simples de formulário coletando login/senha da Enel e criptografando no BD. |
-| **4. Webhook Bot-Enel (Pull)** | 🟢 **Alta (Fase 1)** | Médio (Integração) | Conexão do script existente de download de faturas com o pipeline de IA da aplicação. |
-| **5. Automação de Rateio** | 🟡 **Média (Fase 2)** | Médio (Integração) | Pode rodar depois do lançamento. No início, o time da Solo pode fazer o rateio manualmente ou via console usando o script isolado. |
-| **6. Notificações Básicas** | 🟡 **Média (Fase 2)** | Baixo | Notificações de "Fatura Disponível" ou "Problema na Geração" via webhook simples de e-mail/WhatsApp. |
-| **7. Solo Club & Vouchers** | 🔴 **Baixa (Post-v1)** | Alto | Recursos de engajamento do clube. O core do negócio é eficiência energética e controle operacional, não marketplace. |
-| **8. Mobile Nativo / PWA** | 🔴 **Baixa (Post-v1)** | Alto | A aplicação web responsiva já cobre as necessidades de v1. Converter em app nativo agora gera custo desnecessário. |
-| **9. Multi-Tenant Completo** | 🔴 **Baixa (Post-v1)** | Alto | O único cliente no v1 é a Solo Energia. Deixar o schema preparado com `clientId` é suficiente. |
-
-#### 4. 🚀 Próximos Passos Recomendados para o Desenvolvedor
-
-1.  **Realizar o deploy imediato** da branch atual em um ambiente de homologação e validar o fluxo de **Upload Manual + AI Analyzer** com faturas reais dos clientes (Validando o pipeline Gemini/Claude).
-2.  **Desenhar a API de integração para o Bot-Enel:** Criar o endpoint seguro que receberá o PDF baixado pelo bot e a rota de consulta de credenciais encriptadas.
-3.  **Habilitar o cron de sincronização de telemetria dos inversores** em segundo plano, garantindo que o banco de dados seja alimentado independentemente das requisições do frontend.
+## Histórico
+
+| Versão | Data | O que mudou |
+| --- | --- | --- |
+| 3.0 | 2026-11-12 | Reescrita após a integração Faturapi: Bot-Enel e cofre saem do caminho crítico; ordem invertida (base pelo admin → mês explicado → cliente convidado); funil de métricas; matriz de conclusão por módulo; lançamento reprevisto para março/2027. |
+| 2.0 | 2026-10-15 | Cinco sprints S8–S12 centradas no Bot-Enel próprio. [Arquivo](./archive/ROADMAP_v2.0_2026-10-15.md), inclui as visões originais do PO e do AGY. |
+| 1.1 | 2026-07-04 | Visão consolidada do PM + WBS do Bot-Enel. No histórico do git (`331c3d0`). |
