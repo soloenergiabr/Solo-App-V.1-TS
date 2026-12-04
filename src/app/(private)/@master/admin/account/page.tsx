@@ -44,12 +44,12 @@ function AccountPage() {
 
     return (
         <PageLayout header={<PageHeader title="Minha conta" subtitle={user ? `${user.name} · ${user.email}` : undefined} />}>
-            <Card className="max-w-lg">
-                <CardHeader>
+            <Card className="max-w-2xl overflow-hidden">
+                <CardHeader className="border-b bg-muted/20">
                     <CardTitle>Alterar senha</CardTitle>
                     <CardDescription>Mínimo de 8 caracteres, com letra maiúscula, letra minúscula e número.</CardDescription>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="pt-6">
                     <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); change.mutate(); }}>
                         {field('currentPassword', 'Senha atual', 'current-password')}
                         {field('newPassword', 'Nova senha', 'new-password')}

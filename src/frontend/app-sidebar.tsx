@@ -12,8 +12,8 @@ const buildAdminSections = (pendingCount: number): SidebarSection[] => [
     {
         title: 'Principal',
         items: [
-            { label: 'Dashboard', href: '/dashboard', icon: <Home className="size-4" /> },
-            { label: 'Clientes', href: '/clients', icon: <Users className="size-4" /> },
+            { label: 'Dashboard', mobileLabel: 'Início', href: '/dashboard', icon: <Home className="size-4" /> },
+            { label: 'Clientes', mobileLabel: 'Clientes', href: '/clients', icon: <Users className="size-4" /> },
         ],
     },
     {
@@ -21,32 +21,33 @@ const buildAdminSections = (pendingCount: number): SidebarSection[] => [
         items: [
             {
                 label: pendingCount > 0 ? `Aprovações (${pendingCount})` : 'Aprovações',
+                mobileLabel: 'Aprovações',
                 href: '/admin/approvals',
                 icon: <ClipboardCheck className="size-4" />,
             },
-            { label: 'Validação de faturas', href: '/admin/bills/validation', icon: <FileCheck className="size-4" /> },
+            { label: 'Validação de faturas', mobileLabel: 'Validar faturas', href: '/admin/bills/validation', icon: <FileCheck className="size-4" /> },
         ],
     },
     {
         title: 'Integrações',
         items: [
-            { label: 'Busca de faturas (Faturapi)', href: '/admin/faturapi', icon: <Receipt className="size-4" /> },
+            { label: 'Busca de faturas (Faturapi)', mobileLabel: 'Faturapi', href: '/admin/faturapi', icon: <Receipt className="size-4" /> },
         ],
     },
     {
         title: 'Clube e suporte',
         items: [
-            { label: 'Ofertas do clube', href: '/offers', icon: <Gift className="size-4" /> },
-            { label: 'Indicações', href: '/admin/indications', icon: <UserPlus className="size-4" /> },
-            { label: 'Regras do clube', href: '/admin/club-settings', icon: <SlidersHorizontal className="size-4" /> },
-            { label: 'FAQ', href: '/faqs', icon: <HelpCircleIcon className="size-4" /> },
+            { label: 'Ofertas do clube', mobileLabel: 'Ofertas', href: '/offers', icon: <Gift className="size-4" /> },
+            { label: 'Indicações', mobileLabel: 'Indicações', href: '/admin/indications', icon: <UserPlus className="size-4" /> },
+            { label: 'Regras do clube', mobileLabel: 'Regras', href: '/admin/club-settings', icon: <SlidersHorizontal className="size-4" /> },
+            { label: 'FAQ', mobileLabel: 'FAQ', href: '/faqs', icon: <HelpCircleIcon className="size-4" /> },
         ],
     },
     {
         title: 'Configurações',
         items: [
-            { label: 'Equipe e permissões', href: '/admin/team', icon: <ShieldCheck className="size-4" /> },
-            { label: 'Minha conta', href: '/admin/account', icon: <UserCog className="size-4" /> },
+            { label: 'Equipe e permissões', mobileLabel: 'Equipe', href: '/admin/team', icon: <ShieldCheck className="size-4" /> },
+            { label: 'Minha conta', mobileLabel: 'Conta', href: '/admin/account', icon: <UserCog className="size-4" /> },
         ],
     },
 ]
@@ -130,6 +131,7 @@ export function AppSidebar() {
             user={{ name: user?.name || 'User', role: role === 'admin' ? 'Admin' : 'Vendedor' }}
             onLogout={logout}
             logoSrc={logoSrc}
+            variant={isMaster ? 'admin' : 'default'}
         />
     )
 }

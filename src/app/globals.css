@@ -56,6 +56,12 @@
   --text-lg: var(--type-lg);
   --text-xl: var(--type-xl);
   --text-2xl: var(--type-2xl);
+  --text-metric: var(--type-metric);
+  --text-metric--line-height: var(--line-height-metric);
+  --leading-metric: var(--line-height-metric);
+  --leading-tight: var(--line-height-tight);
+  --leading-normal: var(--line-height-normal);
+  --leading-relaxed: var(--line-height-relaxed);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -127,6 +133,11 @@
   --type-lg: 1.125rem;
   --type-xl: 1.25rem;
   --type-2xl: 1.5rem;
+  --type-metric: 2rem;
+  --line-height-tight: 1.2;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.65;
+  --line-height-metric: 1.1;
   --space-unit: 0.25rem;
   --space-1: calc(var(--space-unit) * 1);
   --space-2: calc(var(--space-unit) * 2);
@@ -202,6 +213,11 @@
   --type-lg: 1.125rem;
   --type-xl: 1.25rem;
   --type-2xl: 1.5rem;
+  --type-metric: 2rem;
+  --line-height-tight: 1.2;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.65;
+  --line-height-metric: 1.1;
   --space-unit: 0.25rem;
   --space-1: calc(var(--space-unit) * 1);
   --space-2: calc(var(--space-unit) * 2);

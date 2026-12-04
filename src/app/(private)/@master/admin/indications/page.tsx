@@ -42,9 +42,9 @@ type RankingRow = {
     redemptions: number;
 };
 
-const STATUS: Record<Status, { label: string; variant: 'default' | 'secondary' | 'destructive' | 'outline' }> = {
-    pending: { label: 'Pendente', variant: 'outline' },
-    approved: { label: 'Convertida', variant: 'default' },
+const STATUS: Record<Status, { label: string; variant: 'default' | 'secondary' | 'destructive' | 'outline' | 'success' | 'warning' }> = {
+    pending: { label: 'Pendente', variant: 'warning' },
+    approved: { label: 'Convertida', variant: 'success' },
     rejected: { label: 'Recusada', variant: 'destructive' },
 };
 
@@ -116,11 +116,11 @@ function IndicationsPage() {
                 </div>
             ) : (
                 <div className="space-y-6">
-                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                        <MetricTile label="Indicações" value={summary.total} sublabel={`${summary.pending} pendentes`} />
-                        <MetricTile label="Convertidas" value={summary.approved} />
-                        <MetricTile label="Taxa de conversão" value={`${summary.rate}%`} />
-                        <MetricTile label="Solo Coins pagos" value={coins(summary.coinsPaid)} sublabel="em comissões de indicação" />
+                    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                        <MetricTile size="metric" label="Indicações" value={summary.total} sublabel={`${summary.pending} pendentes`} />
+                        <MetricTile size="metric" label="Convertidas" value={summary.approved} />
+                        <MetricTile size="metric" label="Taxa de conversão" value={`${summary.rate}%`} />
+                        <MetricTile size="metric" label="Solo Coins pagos" value={coins(summary.coinsPaid)} sublabel="em comissões de indicação" />
                     </div>
 
                     <Tabs defaultValue="indications">
@@ -130,7 +130,7 @@ function IndicationsPage() {
                         </TabsList>
 
                         <TabsContent value="indications" className="space-y-4">
-                            <div className="flex flex-col gap-3 sm:flex-row">
+                            <div className="flex flex-col gap-3 rounded-xl border bg-card p-3 sm:flex-row">
                                 <div className="relative flex-1">
                                     <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                                     <Input
@@ -154,8 +154,8 @@ function IndicationsPage() {
                                 </Select>
                             </div>
 
-                            <div className="rounded-md border">
-                                <Table>
+                            <div className="overflow-x-auto rounded-xl border">
+                                <Table className="min-w-[980px]">
                                     <TableHeader>
                                         <TableRow>
                                             <TableHead>Quem indicou</TableHead>
@@ -217,14 +217,14 @@ function IndicationsPage() {
                         </TabsContent>
 
                         <TabsContent value="ranking">
-                            <Card>
+                            <Card className="overflow-hidden">
                                 <CardHeader>
                                     <CardTitle className="text-base">Clientes mais engajados no clube</CardTitle>
                                     <CardDescription>Ordenado por indicações convertidas e, em seguida, por Solo Coins ganhos.</CardDescription>
                                 </CardHeader>
                                 <CardContent>
-                                    <div className="rounded-md border">
-                                        <Table>
+                                    <div className="overflow-x-auto rounded-xl border">
+                                        <Table className="min-w-[780px]">
                                             <TableHeader>
                                                 <TableRow>
                                                     <TableHead className="w-12">#</TableHead>

@@ -12,7 +12,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { useAuthenticatedApi } from '@/frontend/auth/hooks/useAuthenticatedApi';
 import { FAQDialog } from './faq-dialog';
-import { Loader2, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -81,15 +81,15 @@ export function FAQsTable() {
 
     if (isLoading) {
         return (
-            <div className="flex justify-center items-center h-64">
-                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            <div className="space-y-3 rounded-xl border p-4" aria-label="Carregando perguntas frequentes">
+                {Array.from({ length: 5 }, (_, i) => <div key={i} className="h-12 animate-pulse rounded-lg bg-muted" />)}
             </div>
         );
     }
 
     return (
-        <div className="rounded-md border">
-            <Table>
+        <div className="overflow-x-auto rounded-xl border bg-card">
+            <Table className="min-w-[820px]">
                 <TableHeader>
                     <TableRow>
                         <TableHead>Pergunta</TableHead>
@@ -102,21 +102,24 @@ export function FAQsTable() {
                 <TableBody>
                     {faqs.length === 0 ? (
                         <TableRow>
-                            <TableCell colSpan={5} className="h-24 text-center">
-                                Nenhum FAQ encontrado.
+                            <TableCell colSpan={5} className="h-44 text-center">
+                                <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                                    <span className="font-medium text-foreground">Nenhuma pergunta cadastrada</span>
+                                    <span className="text-sm">Adicione uma FAQ para organizar as respostas da central de ajuda.</span>
+                                </div>
                             </TableCell>
                         </TableRow>
                     ) : (
                         faqs.map((faq) => (
-                            <TableRow key={faq.id}>
-                                <TableCell className="font-medium">{faq.question}</TableCell>
+                            <TableRow key={faq.id} className="align-top">
+                                <TableCell className="max-w-[280px] whitespace-normal font-medium">{faq.question}</TableCell>
                                 <TableCell className="max-w-md truncate" title={faq.answer}>
                                     {faq.answer}
                                 </TableCell>
                                 <TableCell>{faq.category || '-'}</TableCell>
                                 <TableCell>
                                     {faq.isActive ? (
-                                        <Badge variant="default">Ativo</Badge>
+                                        <Badge variant="success">Ativo</Badge>
                                     ) : (
                                         <Badge variant="secondary">Inativo</Badge>
                                     )}
@@ -129,7 +132,7 @@ export function FAQsTable() {
                                         />
                                         <AlertDialog>
                                             <AlertDialogTrigger asChild>
-                                                <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive/90">
+                                                <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive/90" title="Excluir FAQ" aria-label={`Excluir FAQ: ${faq.question}`}>
                                                     <Trash2 className="h-4 w-4" />
                                                 </Button>
                                             </AlertDialogTrigger>

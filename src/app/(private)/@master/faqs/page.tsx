@@ -18,6 +18,7 @@ function FAQsPage() {
             header={
                 <PageHeader
                     title="Gerenciar FAQs"
+                    subtitle="Organize as respostas exibidas aos clientes"
                     actions={<FAQDialog onSuccess={handleFAQCreated} />}
                 />
             }

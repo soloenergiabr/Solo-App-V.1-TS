@@ -62,15 +62,15 @@ function ClubSettingsPage() {
             ) : !query.data ? (
                 <Skeleton className="h-72 rounded-2xl" />
             ) : (
-                <Card className="max-w-2xl">
-                    <CardHeader>
+                <Card className="max-w-3xl overflow-hidden">
+                    <CardHeader className="border-b bg-muted/20">
                         <CardTitle className="text-base">Comissão por indicação</CardTitle>
                         <CardDescription>
                             Quando uma indicação vira projeto fechado, o cliente que indicou recebe este percentual do valor do projeto em Solo Coins.
                             Vale para as próximas aprovações; o que já foi pago não muda.
                         </CardDescription>
                     </CardHeader>
-                    <CardContent>
+                    <CardContent className="pt-6">
                         <form
                             className="space-y-5"
                             onSubmit={(event) => {

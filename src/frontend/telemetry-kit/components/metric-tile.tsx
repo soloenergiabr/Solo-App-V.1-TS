@@ -7,12 +7,14 @@ export function MetricTile({
     sublabel,
     icon,
     className,
+    size = "default",
 }: {
     label: string
     value: ReactNode
     sublabel?: ReactNode
     icon?: ReactNode
     className?: string
+    size?: "default" | "metric"
 }) {
     return (
         <div
@@ -26,7 +28,10 @@ export function MetricTile({
                 {icon}
                 {label}
             </span>
-            <span className="font-display text-2xl font-semibold text-foreground">
+            <span className={cn(
+                "font-display font-semibold text-foreground",
+                size === "metric" ? "text-2xl leading-metric sm:text-metric" : "text-2xl",
+            )}>
                 {value}
             </span>
             {sublabel ? (

@@ -10,7 +10,7 @@ function FaturapiPage() {
             header={
                 <PageHeader
                     title="Faturapi"
-                    subtitle="Busca automática das faturas de energia: saldo, unidades monitoradas, conexões e webhooks"
+                    subtitle="Operação da busca automática: saldo, unidades monitoradas, conexões e webhooks"
                 />
             }
         >

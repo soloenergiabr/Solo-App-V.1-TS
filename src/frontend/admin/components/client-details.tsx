@@ -118,8 +118,8 @@ function errorMessage(error: unknown, fallback: string): string {
 
 function EmptyState({ icon: Icon, title, description }: { icon: ComponentType<{ className?: string }>; title: string; description: string }) {
     return (
-        <div className="flex flex-col items-center justify-center rounded-md border border-dashed py-12 text-center">
-            <Icon className="mb-3 h-9 w-9 text-muted-foreground" />
+        <div className="flex min-h-44 flex-col items-center justify-center rounded-xl border border-dashed bg-muted/15 px-5 py-10 text-center">
+            <Icon className="mb-3 size-8 text-muted-foreground" />
             <p className="font-medium">{title}</p>
             <p className="mt-1 max-w-md text-sm text-muted-foreground">{description}</p>
         </div>
@@ -265,7 +265,8 @@ function PlantUnitsSection({ plant, units, clientId }: { plant: AdminPlant; unit
             {units.length === 0 ? (
                 <EmptyState icon={Cable} title="Nenhuma unidade nesta usina" description="Cadastre pelo menos uma unidade geradora para liberar rateios de créditos." />
             ) : (
-                <Table>
+                <div className="overflow-x-auto rounded-lg border">
+                <Table className="min-w-[760px]">
                     <TableHeader>
                         <TableRow>
                             <TableHead>Unidade</TableHead>
@@ -301,6 +302,7 @@ function PlantUnitsSection({ plant, units, clientId }: { plant: AdminPlant; unit
                         ))}
                     </TableBody>
                 </Table>
+                </div>
             )}
         </section>
     );
@@ -366,8 +368,8 @@ function PlantAllocationsSection({
     const enelSyncBadge = (status: string | null | undefined) => {
         switch (status) {
             case 'draft': return <Badge variant="outline" className="bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300">Rascunho</Badge>;
-            case 'pending_push': return <Badge variant="outline" className="bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">Pendente</Badge>;
-            case 'applied': return <Badge variant="outline" className="bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400">Aplicado</Badge>;
+            case 'pending_push': return <Badge variant="warning">Pendente</Badge>;
+            case 'applied': return <Badge variant="success">Aplicado</Badge>;
             case 'failed': return <Badge variant="outline" className="bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400">Falhou</Badge>;
             default: return <Badge variant="secondary">-</Badge>;
         }
@@ -459,7 +461,8 @@ function PlantAllocationsSection({
             {allocations.length === 0 ? (
                 <EmptyState icon={Split} title="Nenhum rateio nesta usina" description="Crie rateios para acompanhar a distribuição dos créditos gerados." />
             ) : (
-                <Table>
+                <div className="overflow-x-auto rounded-lg border">
+                <Table className="min-w-[720px]">
                     <TableHeader>
                         <TableRow>
                             <TableHead>Origem</TableHead>
@@ -494,6 +497,7 @@ function PlantAllocationsSection({
                         ))}
                     </TableBody>
                 </Table>
+                </div>
             )}
 
             {/* Apply dialog */}
@@ -755,18 +759,24 @@ export function ClientDetails({ clientId }: ClientDetailsProps) {
 
     if (isLoading) {
         return (
-            <div className="flex h-64 items-center justify-center">
-                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            <div className="space-y-5" aria-label="Carregando dados do cliente">
+                <div className="h-20 animate-pulse rounded-xl bg-muted" />
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                    {Array.from({ length: 4 }, (_, i) => <div key={i} className="h-28 animate-pulse rounded-xl bg-muted" />)}
+                </div>
+                <div className="h-56 animate-pulse rounded-xl bg-muted" />
             </div>
         );
     }
 
     if (!clientDetails.data) {
         return (
-            <div className="py-8 text-center">
-                <p className="text-muted-foreground">Cliente não encontrado.</p>
-                <Button variant="link" onClick={() => router.back()}>
-                    Voltar
+            <div className="flex min-h-64 flex-col items-center justify-center rounded-xl border border-dashed bg-muted/15 px-6 text-center">
+                <UserCog className="mb-3 size-8 text-muted-foreground" />
+                <p className="font-medium">Cliente não encontrado</p>
+                <p className="mt-1 text-sm text-muted-foreground">O cadastro pode ter sido removido ou não está disponível.</p>
+                <Button variant="outline" className="mt-4" onClick={() => router.back()}>
+                    <ArrowLeft className="mr-2 size-4" />Voltar
                 </Button>
             </div>
         );
@@ -792,28 +802,28 @@ export function ClientDetails({ clientId }: ClientDetailsProps) {
 
     return (
         <div className="space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-4">
-                    <Button variant="ghost" size="icon" onClick={() => router.back()}>
-                        <ArrowLeft className="h-4 w-4" />
+            <div className="flex flex-col gap-4 rounded-xl border bg-card p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+                <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-4">
+                    <Button variant="outline" size="icon" className="mt-0.5 shrink-0 sm:mt-0" onClick={() => router.back()} aria-label="Voltar para clientes">
+                        <ArrowLeft className="size-4" />
                     </Button>
-                    <div>
-                        <h1 className="text-2xl font-bold tracking-tight">{client.name}</h1>
-                        <p className="text-sm text-muted-foreground">{client.email}</p>
+                    <div className="min-w-0">
+                        <h1 className="truncate text-xl font-semibold tracking-tight sm:text-2xl">{client.name}</h1>
+                        <p className="truncate text-sm text-muted-foreground">{client.email}</p>
                     </div>
-                    <Badge variant={client.status === 'client' ? 'default' : 'secondary'}>{CLIENT_STATUS_LABEL[client.status] ?? client.status}</Badge>
+                    <Badge className="mt-1 shrink-0 sm:mt-0" variant={client.status === 'client' ? 'default' : 'secondary'}>{CLIENT_STATUS_LABEL[client.status] ?? client.status}</Badge>
                 </div>
-                <ManualTransactionDialog clientId={clientId} onSuccess={() => clientDetails.refetch()} />
+                <div className="sm:shrink-0"><ManualTransactionDialog clientId={clientId} onSuccess={() => clientDetails.refetch()} /></div>
             </div>
 
             <Tabs value={tab} onValueChange={(value) => setTab(value as ClientTab)} className="w-full">
-                <TabsList className="flex h-auto flex-wrap justify-start">
-                    <TabsTrigger value="resumo">Resumo</TabsTrigger>
-                    <TabsTrigger value="plants">Usinas e UCs</TabsTrigger>
-                    <TabsTrigger value="faturapi">Busca de faturas (Enel)</TabsTrigger>
-                    <TabsTrigger value="bills">Faturas</TabsTrigger>
-                    <TabsTrigger value="generation">Geração</TabsTrigger>
-                    <TabsTrigger value="gd">Cobranças (GD)</TabsTrigger>
+                <TabsList className="flex h-auto w-full justify-start gap-1 overflow-x-auto rounded-xl p-1 sm:w-fit">
+                    <TabsTrigger className="min-h-9 shrink-0" value="resumo">Resumo</TabsTrigger>
+                    <TabsTrigger className="min-h-9 shrink-0" value="plants">Usinas e UCs</TabsTrigger>
+                    <TabsTrigger className="min-h-9 shrink-0" value="faturapi">Busca de faturas (Enel)</TabsTrigger>
+                    <TabsTrigger className="min-h-9 shrink-0" value="bills">Faturas</TabsTrigger>
+                    <TabsTrigger className="min-h-9 shrink-0" value="generation">Geração</TabsTrigger>
+                    <TabsTrigger className="min-h-9 shrink-0" value="gd">Cobranças (GD)</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="resumo" className="mt-6 space-y-6">
@@ -893,7 +903,8 @@ export function ClientDetails({ clientId }: ClientDetailsProps) {
                             </CardContent>
                         </Card>
                     ) : (
-                        <Table>
+                        <div className="overflow-x-auto rounded-xl border">
+                        <Table className="min-w-[540px]">
                             <TableHeader>
                                 <TableRow>
                                     <TableHead>Mês</TableHead>
@@ -911,6 +922,7 @@ export function ClientDetails({ clientId }: ClientDetailsProps) {
                                 ))}
                             </TableBody>
                         </Table>
+                        </div>
                     )}
                 </TabsContent>
             </Tabs>
@@ -1009,7 +1021,7 @@ function SummaryTab({
 
     return (
         <>
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">Saldo Atual</CardTitle>
@@ -1052,9 +1064,9 @@ function SummaryTab({
                 </Card>
             </div>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>Informações do Cliente</CardTitle>
+            <Card className="overflow-hidden">
+                <CardHeader className="border-b bg-muted/15">
+                    <CardTitle className="text-base">Informações do Cliente</CardTitle>
                 </CardHeader>
                 <CardContent className="grid gap-3 text-sm sm:grid-cols-2">
                     <Info label="Email" value={client.email} />
@@ -1075,9 +1087,9 @@ function SummaryTab({
 
 function Info({ label, value }: { label: string; value: string }) {
     return (
-        <div className="grid grid-cols-[140px_1fr] gap-2">
-            <span className="text-muted-foreground">{label}:</span>
-            <span className="font-medium">{value}</span>
+        <div className="grid min-w-0 gap-1 border-b border-border/60 pb-2 sm:grid-cols-[140px_minmax(0,1fr)] sm:gap-2">
+            <span className="text-xs text-muted-foreground sm:text-sm">{label}</span>
+            <span className="break-words text-sm font-medium">{value}</span>
         </div>
     );
 }
@@ -1123,8 +1135,8 @@ function PlantsTab({ clientId, inverters }: { clientId: string; inverters: Admin
     };
 
     return (
-        <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
+        <Card className="overflow-hidden">
+            <CardHeader className="flex flex-col gap-3 border-b bg-muted/10 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <CardTitle>Usinas</CardTitle>
                     <CardDescription>Cadastre as plantas solares do cliente e relacione inversores e unidades.</CardDescription>
@@ -1259,7 +1271,7 @@ function EnergyBillsTab({ clientId }: { clientId: string }) {
                     <CardTitle>Faturas de Energia</CardTitle>
                     <CardDescription>Faturas de cada UC. Chegam pela busca automática; também dá para importar o PDF (a IA preenche os campos) ou lançar à mão.</CardDescription>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                     <AddBillDialog clientId={clientId} onSuccess={() => { bills.refetch(); }} />
                     <Dialog open={open} onOpenChange={setOpen}>
                         <DialogTrigger asChild>
@@ -1301,7 +1313,7 @@ function EnergyBillsTab({ clientId }: { clientId: string }) {
                             const latest = unitBills[0];
 
                             return (
-                                <AccordionItem key={unit.id} value={unit.id} className="rounded-md border px-4">
+                                <AccordionItem key={unit.id} value={unit.id} className="rounded-lg border px-3 sm:px-4">
                                     <AccordionTrigger className="hover:no-underline">
                                         <div className="grid flex-1 gap-3 text-left md:grid-cols-[1.4fr_1fr_1fr_1fr]">
                                             <div>
@@ -1314,7 +1326,8 @@ function EnergyBillsTab({ clientId }: { clientId: string }) {
                                         </div>
                                     </AccordionTrigger>
                                     <AccordionContent className="pb-5">
-                                        <Table>
+                                        <div className="overflow-x-auto rounded-lg border">
+                                        <Table className="min-w-[980px]">
                                             <TableHeader>
                                                 <TableRow>
                                                     <TableHead>Mês</TableHead>
@@ -1357,6 +1370,7 @@ function EnergyBillsTab({ clientId }: { clientId: string }) {
                                                 ))}
                                             </TableBody>
                                         </Table>
+                                        </div>
                                     </AccordionContent>
                                 </AccordionItem>
                             );
@@ -1368,9 +1382,9 @@ function EnergyBillsTab({ clientId }: { clientId: string }) {
     );
 }
 
-const PAYMENT_BADGE_VARIANT: Record<'success' | 'warning' | 'destructive', 'default' | 'secondary' | 'destructive'> = {
-    success: 'default',
-    warning: 'secondary',
+const PAYMENT_BADGE_VARIANT: Record<'success' | 'warning' | 'destructive', 'success' | 'warning' | 'destructive'> = {
+    success: 'success',
+    warning: 'warning',
     destructive: 'destructive',
 };
 

@@ -5,25 +5,25 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
-type BadgeVariant = 'default' | 'secondary' | 'destructive' | 'outline';
+type BadgeVariant = 'default' | 'secondary' | 'destructive' | 'outline' | 'success' | 'warning';
 
 const STATUS: Record<string, { label: string; variant: BadgeVariant }> = {
     // Unidade
-    active: { label: 'Ativa', variant: 'default' },
+    active: { label: 'Ativa', variant: 'success' },
     paused: { label: 'Pausada', variant: 'secondary' },
     needs_credentials: { label: 'Senha inválida', variant: 'destructive' },
     overdue: { label: 'Fatura atrasada', variant: 'destructive' },
     // Conexao
-    syncing: { label: 'Sincronizando', variant: 'secondary' },
+    syncing: { label: 'Sincronizando', variant: 'warning' },
     error: { label: 'Erro', variant: 'destructive' },
     // Extracao
-    pending: { label: 'Na fila', variant: 'secondary' },
-    processing: { label: 'Buscando', variant: 'secondary' },
-    completed: { label: 'Concluida', variant: 'default' },
+    pending: { label: 'Na fila', variant: 'warning' },
+    processing: { label: 'Buscando', variant: 'warning' },
+    completed: { label: 'Concluida', variant: 'success' },
     failed: { label: 'Falhou', variant: 'destructive' },
     // Webhook
     received: { label: 'Recebido', variant: 'secondary' },
-    processed: { label: 'Processado', variant: 'default' },
+    processed: { label: 'Processado', variant: 'success' },
 };
 
 export function FaturapiStatusBadge({ status }: { status: string | null | undefined }) {

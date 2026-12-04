@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import { BillPdfButton } from '@/frontend/economia/components/bill-pdf-button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
 import { Loader2, CheckCircle2, XCircle, FileText } from 'lucide-react';
 import { toast } from 'sonner';
 import { useState } from 'react';
@@ -224,7 +223,7 @@ export function BillValidationQueue() {
 
     return (
         <>
-            <Card>
+            <Card className="overflow-hidden">
                 <CardHeader>
                     <CardTitle>Faturas pendentes de revisao</CardTitle>
                     <CardDescription>
@@ -233,13 +232,13 @@ export function BillValidationQueue() {
                 </CardHeader>
                 <CardContent>
                     {isLoading && (
-                        <div className="flex h-48 items-center justify-center">
-                            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                        <div className="space-y-3 p-4">
+                            {Array.from({ length: 3 }, (_, i) => <div key={i} className="h-12 animate-pulse rounded-lg bg-muted" />)}
                         </div>
                     )}
 
                     {isError && (
-                        <div className="flex h-48 flex-col items-center justify-center text-center">
+                        <div className="flex min-h-52 flex-col items-center justify-center text-center">
                             <XCircle className="mb-3 h-9 w-9 text-destructive" />
                             <p className="font-medium text-destructive">Erro ao carregar faturas</p>
                             <p className="mt-1 max-w-md text-sm text-muted-foreground">
@@ -249,7 +248,7 @@ export function BillValidationQueue() {
                     )}
 
                     {!isLoading && !isError && !hasBillData && (
-                        <div className="flex h-48 flex-col items-center justify-center rounded-md border border-dashed text-center">
+                        <div className="flex min-h-52 flex-col items-center justify-center rounded-xl border border-dashed bg-muted/15 text-center">
                             <FileText className="mb-3 h-9 w-9 text-muted-foreground" />
                             <p className="font-medium">Nenhuma fatura pendente</p>
                             <p className="mt-1 max-w-md text-sm text-muted-foreground">
@@ -259,7 +258,8 @@ export function BillValidationQueue() {
                     )}
 
                     {!isLoading && !isError && hasBillData && (
-                        <Table>
+                        <div className="overflow-x-auto">
+                        <Table className="min-w-[900px]">
                             <TableHeader>
                                 <TableRow>
                                     <TableHead>Cliente</TableHead>
@@ -323,11 +323,12 @@ export function BillValidationQueue() {
                                 ))}
                             </TableBody>
                         </Table>
+                        </div>
                     )}
                 </CardContent>
             </Card>
 
-            <Card className="mt-6">
+            <Card className="mt-6 overflow-hidden">
                 <CardHeader>
                     <CardTitle>Gerações manuais pendentes</CardTitle>
                     <CardDescription>
@@ -336,13 +337,13 @@ export function BillValidationQueue() {
                 </CardHeader>
                 <CardContent>
                     {genLoading && (
-                        <div className="flex h-48 items-center justify-center">
-                            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                        <div className="space-y-3 p-4">
+                            {Array.from({ length: 3 }, (_, i) => <div key={i} className="h-12 animate-pulse rounded-lg bg-muted" />)}
                         </div>
                     )}
 
                     {genError && (
-                        <div className="flex h-48 flex-col items-center justify-center text-center">
+                        <div className="flex min-h-52 flex-col items-center justify-center text-center">
                             <XCircle className="mb-3 h-9 w-9 text-destructive" />
                             <p className="font-medium text-destructive">Erro ao carregar gerações</p>
                             <p className="mt-1 max-w-md text-sm text-muted-foreground">
@@ -354,7 +355,7 @@ export function BillValidationQueue() {
                     )}
 
                     {!genLoading && !genError && !hasGenData && (
-                        <div className="flex h-48 flex-col items-center justify-center rounded-md border border-dashed text-center">
+                        <div className="flex min-h-52 flex-col items-center justify-center rounded-xl border border-dashed bg-muted/15 text-center">
                             <FileText className="mb-3 h-9 w-9 text-muted-foreground" />
                             <p className="font-medium">Nenhuma geração pendente</p>
                             <p className="mt-1 max-w-md text-sm text-muted-foreground">
@@ -364,7 +365,8 @@ export function BillValidationQueue() {
                     )}
 
                     {!genLoading && !genError && hasGenData && (
-                        <Table>
+                        <div className="overflow-x-auto">
+                        <Table className="min-w-[900px]">
                             <TableHeader>
                                 <TableRow>
                                     <TableHead>Cliente</TableHead>
@@ -422,6 +424,7 @@ export function BillValidationQueue() {
                                 })}
                             </TableBody>
                         </Table>
+                        </div>
                     )}
                 </CardContent>
             </Card>

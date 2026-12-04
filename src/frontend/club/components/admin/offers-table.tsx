@@ -15,12 +15,12 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { formatOfferDay } from '@/frontend/club/lib/offer-date';
 
 
-function offerStatus(offer: OfferModel): { label: string; variant: 'default' | 'secondary' | 'outline' | 'destructive' } {
+function offerStatus(offer: OfferModel): { label: string; variant: 'default' | 'secondary' | 'outline' | 'destructive' | 'success' | 'warning' } {
     const now = new Date();
     if (!offer.isActive) return { label: 'Inativa', variant: 'secondary' };
     if (offer.validTo && new Date(offer.validTo) < now) return { label: 'Expirada', variant: 'destructive' };
-    if (offer.validFrom && new Date(offer.validFrom) > now) return { label: 'Agendada', variant: 'outline' };
-    return { label: 'Ativa', variant: 'default' };
+    if (offer.validFrom && new Date(offer.validFrom) > now) return { label: 'Agendada', variant: 'warning' };
+    return { label: 'Ativa', variant: 'success' };
 }
 
 function validityLabel(offer: OfferModel) {
@@ -93,14 +93,14 @@ export function OffersTable() {
 
     return (
         <div className="space-y-4">
-            <div className="flex justify-end items-center">
-                <Button size={"sm"} onClick={handleCreate}>
-                    <Plus className="mr-2 h-4 w-4" /> Nova Oferta
+            <div className="flex items-center justify-end">
+                <Button size="sm" onClick={handleCreate}>
+                    <Plus className="mr-2 size-4" /> Nova Oferta
                 </Button>
             </div>
 
-            <div className="rounded-md border">
-                <Table>
+            <div className="overflow-x-auto rounded-xl border bg-card">
+                <Table className="min-w-[860px]">
                     <TableHeader>
                         <TableRow>
                             <TableHead>Título</TableHead>
@@ -115,14 +115,19 @@ export function OffersTable() {
                     <TableBody>
                         {isLoading ? (
                             <TableRow>
-                                <TableCell colSpan={7} className="text-center py-8">
-                                    Carregando...
+                                <TableCell colSpan={7} className="py-5">
+                                    <div className="space-y-3">
+                                        {Array.from({ length: 4 }, (_, i) => <div key={i} className="h-10 animate-pulse rounded-lg bg-muted" />)}
+                                    </div>
                                 </TableCell>
                             </TableRow>
                         ) : offers.length === 0 ? (
                             <TableRow>
-                                <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
-                                    Nenhuma oferta encontrada.
+                                <TableCell colSpan={7} className="h-44 text-center text-muted-foreground">
+                                    <div className="flex flex-col items-center gap-2">
+                                        <span className="font-medium text-foreground">Nenhuma oferta cadastrada</span>
+                                        <span className="text-sm">Crie uma oferta para disponibilizar um benefício no Clube Solo.</span>
+                                    </div>
                                 </TableCell>
                             </TableRow>
                         ) : (
@@ -147,11 +152,11 @@ export function OffersTable() {
                                     </TableCell>
                                     <TableCell className="text-right">
                                         <div className="flex justify-end gap-2">
-                                            <Button variant="ghost" size="icon" onClick={() => handleEdit(offer)}>
-                                                <Edit className="h-4 w-4" />
+                                            <Button variant="ghost" size="icon" title="Editar oferta" aria-label={`Editar oferta ${offer.title}`} onClick={() => handleEdit(offer)}>
+                                                <Edit className="size-4" />
                                             </Button>
-                                            <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-700 hover:bg-red-50" onClick={() => handleDeleteClick(offer)}>
-                                                <Trash2 className="h-4 w-4" />
+                                            <Button variant="ghost" size="icon" className="text-destructive hover:bg-destructive/10 hover:text-destructive" title="Excluir oferta" aria-label={`Excluir oferta ${offer.title}`} onClick={() => handleDeleteClick(offer)}>
+                                                <Trash2 className="size-4" />
                                             </Button>
                                         </div>
                                     </TableCell>
@@ -185,7 +190,7 @@ export function OffersTable() {
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleConfirmDelete} className="bg-red-600 hover:bg-red-700">
+                        <AlertDialogAction onClick={handleConfirmDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
                             Excluir
                         </AlertDialogAction>
                     </AlertDialogFooter>

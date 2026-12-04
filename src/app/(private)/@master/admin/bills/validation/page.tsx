@@ -10,7 +10,7 @@ function BillsValidationPage() {
             header={
                 <PageHeader
                     title="Validação de Faturas"
-                    subtitle="Confira e aprove as faturas enviadas pelos clientes."
+                    subtitle="Revise documentos e registros de geração enviados pela base."
                 />
             }
         >

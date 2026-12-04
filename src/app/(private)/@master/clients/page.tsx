@@ -18,6 +18,7 @@ function ClientsPage() {
             header={
                 <PageHeader
                     title="Clientes"
+                    subtitle="Diretório da base, leads e contas inativas"
                     actions={<CreateClientDialog onSuccess={handleClientCreated} />}
                 />
             }

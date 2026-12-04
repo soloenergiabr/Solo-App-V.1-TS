@@ -10,7 +10,7 @@ function OffersPage() {
             header={
                 <PageHeader
                     title="Ofertas"
-                    subtitle="Gerencie as ofertas do clube solo"
+                    subtitle="Catálogo de benefícios disponíveis para clientes do Clube Solo"
                 />
             }
         >

@@ -52,7 +52,7 @@ function PermissionChecklist({ value, onChange }: { value: string[]; onChange: (
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
                 {PERMISSION_GROUPS.map((group) => (
-                    <fieldset key={group.label} className="space-y-2 rounded-md border p-3">
+                    <fieldset key={group.label} className="space-y-2 rounded-lg border bg-muted/15 p-4">
                         <legend className="px-1 text-sm font-medium">{group.label}</legend>
                         {group.permissions.map((perm) => (
                             <div key={perm.key} className="flex items-center gap-2">
@@ -234,11 +234,11 @@ function TeamPage() {
                 />
             }
         >
-            <Card>
+            <Card className="overflow-hidden">
                 <CardContent className="p-0">
                     {isLoading && (
-                        <div className="flex h-48 items-center justify-center">
-                            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                        <div className="space-y-3 p-5">
+                            {Array.from({ length: 4 }, (_, i) => <div key={i} className="h-12 animate-pulse rounded-lg bg-muted" />)}
                         </div>
                     )}
                     {error && (
@@ -252,7 +252,8 @@ function TeamPage() {
                         <PageEmpty icon={<Users className="h-9 w-9 text-muted-foreground" />} title="Nenhum usuário administrativo" />
                     )}
                     {users && users.length > 0 && (
-                        <Table>
+                        <div className="overflow-x-auto">
+                        <Table className="min-w-[900px]">
                             <TableHeader>
                                 <TableRow>
                                     <TableHead>Nome</TableHead>
@@ -292,6 +293,7 @@ function TeamPage() {
                                 ))}
                             </TableBody>
                         </Table>
+                        </div>
                     )}
                 </CardContent>
             </Card>

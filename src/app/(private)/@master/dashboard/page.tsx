@@ -70,70 +70,71 @@ function AdminDashboardPage() {
                     <AlertDescription>{apiErrorMessage(query.error, 'Tente novamente em instantes.')}</AlertDescription>
                 </Alert>
             ) : !d ? (
-                <div className="grid gap-4 md:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-24 rounded-2xl" />)}</div>
+                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-28 rounded-xl" />)}</div>
             ) : (
-                <div className="space-y-6">
-                    <Card>
-                        <CardHeader className="pb-3">
-                            <CardTitle className="text-base">O que precisa da sua atenção</CardTitle>
+                <div className="space-y-8">
+                    <Card className="overflow-hidden border-amber-500/25">
+                        <CardHeader className="border-b bg-amber-500/[0.045] pb-4">
+                            <CardTitle className="flex items-center gap-2 text-base"><AlertTriangle className="h-4 w-4 text-amber-600" />O que precisa da sua atenção</CardTitle>
+                            <CardDescription>Fila operacional priorizada para revisão.</CardDescription>
                         </CardHeader>
-                        <CardContent className="space-y-2">
+                        <CardContent className="space-y-2 p-4">
                             {pendingItems.length === 0 ? (
-                                <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                                <p className="flex items-center gap-2 rounded-lg bg-emerald-500/5 px-3 py-4 text-sm text-muted-foreground">
                                     <CheckCircle2 className="h-4 w-4 text-emerald-500" /> Nada pendente. Tudo em dia.
                                 </p>
                             ) : pendingItems.map((item) => (
-                                <Link key={item.label} href={item.href} className="flex items-center justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-sm hover:bg-amber-500/10">
+                                <Link key={item.label} href={item.href} className="group flex items-center justify-between gap-3 rounded-lg border border-border/70 bg-background px-3 py-3 text-sm transition-colors hover:border-amber-500/40 hover:bg-amber-500/[0.06]">
                                     <span className="flex items-center gap-2">
-                                        <AlertTriangle className="h-4 w-4 text-amber-500" />
-                                        <strong>{item.count}</strong> {item.label}
+                                        <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+                                        <span><strong className="mr-1 tabular-nums">{item.count}</strong>{item.label}</span>
                                     </span>
-                                    <ArrowRight className="h-4 w-4 text-muted-foreground" />
+                                    <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
                                 </Link>
                             ))}
                         </CardContent>
                     </Card>
 
                     <section className="space-y-3">
-                        <h2 className="text-sm font-medium text-muted-foreground">Base de clientes</h2>
+                        <h2 className="border-l-2 border-primary pl-3 text-sm font-semibold tracking-wide">Base de clientes</h2>
                         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                            <MetricTile label="Clientes ativos" value={d.clients.active} sublabel={`${d.clients.leads} leads · ${d.clients.inactive} inativos`} />
-                            <MetricTile label="Usinas" value={d.plants} sublabel={`${d.consumerUnits} unidades consumidoras`} />
-                            <MetricTile label="Busca automática de faturas" value={`${d.monitoredUnits}/${d.consumerUnits}`} sublabel="UCs com fatura chegando sozinha" />
-                            <MetricTile label="Consumo médio da base" value={formatKwh(d.bills.avgConsumptionKwh)} sublabel="por fatura, últimos 12 meses" />
+                            <MetricTile size="metric" label="Clientes ativos" value={d.clients.active} sublabel={`${d.clients.leads} leads · ${d.clients.inactive} inativos`} />
+                            <MetricTile size="metric" label="Usinas" value={d.plants} sublabel={`${d.consumerUnits} unidades consumidoras`} />
+                            <MetricTile size="metric" label="Busca automática de faturas" value={`${d.monitoredUnits}/${d.consumerUnits}`} sublabel="UCs com fatura chegando sozinha" />
+                            <MetricTile size="metric" label="Consumo médio da base" value={formatKwh(d.bills.avgConsumptionKwh)} sublabel="por fatura, últimos 12 meses" />
                         </div>
                     </section>
 
                     <section className="space-y-3">
-                        <h2 className="text-sm font-medium text-muted-foreground">Faturas (últimos 12 meses)</h2>
+                        <h2 className="border-l-2 border-primary pl-3 text-sm font-semibold tracking-wide">Faturas <span className="font-normal text-muted-foreground">(últimos 12 meses)</span></h2>
                         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                            <MetricTile label="Faturas" value={d.bills.last12Months} sublabel={`${formatBRL(d.bills.billedLast12Months)} faturados`} />
-                            <MetricTile label="Pagas" value={d.bills.paid} />
-                            <MetricTile label="A pagar" value={d.bills.open} />
-                            <MetricTile label="Vencidas" value={d.bills.overdue} className={d.bills.overdue > 0 ? 'border-destructive/40' : undefined} />
+                            <MetricTile size="metric" label="Faturas" value={d.bills.last12Months} sublabel={`${formatBRL(d.bills.billedLast12Months)} faturados`} />
+                            <MetricTile size="metric" label="Pagas" value={d.bills.paid} />
+                            <MetricTile size="metric" label="A pagar" value={d.bills.open} />
+                            <MetricTile size="metric" label="Vencidas" value={d.bills.overdue} className={d.bills.overdue > 0 ? 'border-destructive/40' : undefined} />
                         </div>
-                        <MetricTile label="Economia gerada aos clientes (12 meses)" value={formatBRL(d.bills.savingsLast12Months)} sublabel="créditos de energia solar abatidos nas contas" />
+                        <MetricTile size="metric" label="Economia gerada aos clientes (12 meses)" value={formatBRL(d.bills.savingsLast12Months)} sublabel="créditos de energia solar abatidos nas contas" />
                     </section>
 
                     <section className="space-y-3">
-                        <h2 className="text-sm font-medium text-muted-foreground">Clube Solo</h2>
+                        <h2 className="border-l-2 border-primary pl-3 text-sm font-semibold tracking-wide">Clube Solo</h2>
                         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                            <MetricTile label="Ofertas ativas" value={d.club.activeOffers} />
-                            <MetricTile label="Resgates" value={d.club.redemptions} />
-                            <MetricTile label="Indicações" value={d.club.indications} sublabel={`${d.club.indicationsApproved} convertidas`} />
-                            <MetricTile label="Solo Coins emitidos" value={d.club.coinsIssued.toLocaleString('pt-BR')} />
+                            <MetricTile size="metric" label="Ofertas ativas" value={d.club.activeOffers} />
+                            <MetricTile size="metric" label="Resgates" value={d.club.redemptions} />
+                            <MetricTile size="metric" label="Indicações" value={d.club.indications} sublabel={`${d.club.indicationsApproved} convertidas`} />
+                            <MetricTile size="metric" label="Solo Coins emitidos" value={d.club.coinsIssued.toLocaleString('pt-BR')} />
                         </div>
                     </section>
 
-                    <div className="grid gap-6 lg:grid-cols-2">
-                        <Card>
+                    <div className="grid gap-5 xl:grid-cols-2">
+                        <Card className="overflow-hidden">
                             <CardHeader>
                                 <CardTitle className="text-base">Faturas recentes</CardTitle>
                                 <CardDescription>Últimas faturas que entraram no sistema.</CardDescription>
                             </CardHeader>
                             <CardContent className="space-y-1">
                                 {d.recentBills.length === 0 ? (
-                                    <p className="text-sm text-muted-foreground">Nenhuma fatura ainda.</p>
+                                    <p className="rounded-lg border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">Nenhuma fatura ainda.</p>
                                 ) : d.recentBills.map((bill) => (
                                     <Link key={bill.id} href={`/clients/${bill.clientId}`} className="flex items-center justify-between gap-3 rounded-lg px-2 py-2 text-sm hover:bg-muted/60">
                                         <span className="min-w-0">
@@ -151,14 +152,14 @@ function AdminDashboardPage() {
                             </CardContent>
                         </Card>
 
-                        <Card>
+                        <Card className="overflow-hidden">
                             <CardHeader>
                                 <CardTitle className="text-base">Ranking do clube</CardTitle>
                                 <CardDescription>Clientes que mais acumularam Solo Coins.</CardDescription>
                             </CardHeader>
                             <CardContent className="space-y-1">
                                 {d.club.ranking.length === 0 ? (
-                                    <p className="text-sm text-muted-foreground">Ninguém acumulou Solo Coins ainda.</p>
+                                    <p className="rounded-lg border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">Ninguém acumulou Solo Coins ainda.</p>
                                 ) : d.club.ranking.map((row, index) => (
                                     <Link key={row.clientId} href={`/clients/${row.clientId}`} className="flex items-center justify-between rounded-lg px-2 py-2 text-sm hover:bg-muted/60">
                                         <span><span className="mr-2 text-muted-foreground">{index + 1}º</span>{row.name}</span>

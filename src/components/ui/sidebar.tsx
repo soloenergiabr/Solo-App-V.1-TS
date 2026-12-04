@@ -29,9 +29,10 @@ type SidebarProps = {
   onLogout: () => void
   logoSrc?: string
   onItemClick?: () => void
+  variant?: "default" | "admin"
 }
 
-export function Sidebar({ items, sections, type, user, onLogout, logoSrc, onItemClick }: SidebarProps) {
+export function Sidebar({ items, sections, type, user, onLogout, logoSrc, onItemClick, variant = "default" }: SidebarProps) {
   const pathname = usePathname()
 
   const handleLogout = async () => {
@@ -92,16 +93,16 @@ export function Sidebar({ items, sections, type, user, onLogout, logoSrc, onItem
     <div className="w-full h-full">
       {
         type === "sidebar" ? (
-          <div className="flex flex-col h-full bg-background border-r border-border">
+          <div className={`flex flex-col h-full bg-background border-r border-border ${variant === "admin" ? "shadow-sm" : ""}`}>
             {/* Logo Section */}
             <div className="p-3 border-b border-border">
-              <Link href="/" className="flex items-center justify-center">
+              <Link href="/" className={`flex items-center justify-center ${variant === "admin" ? "flex-col py-2" : ""}`}>
                 <Image
                   src={logoSrc || "/logo.svg"}
                   alt="Solo Energia"
                   width={180}
                   height={180}
-                  className="object-contain"
+                  className={`object-contain ${variant === "admin" ? "h-12 w-36" : ""}`}
                   priority
                   unoptimized
                   onError={(e) => {
@@ -120,21 +121,26 @@ export function Sidebar({ items, sections, type, user, onLogout, logoSrc, onItem
                     }
                   }}
                 />
+                {variant === "admin" && (
+                  <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                    Administração
+                  </span>
+                )}
               </Link>
             </div>
 
             {/* Navigation */}
             <nav className="flex-1 px-3 py-4 overflow-y-auto">
               {sections ? (
-                <div className="space-y-6">
+                <div className={variant === "admin" ? "space-y-5" : "space-y-6"}>
                   {sections.map((section, sectionIndex) => (
                     <div key={sectionIndex}>
                       {section.title && (
-                        <h3 className="px-4 mb-2 text-xs font-semibold text-foreground uppercase tracking-wider">
+                        <h3 className={`px-4 mb-2 text-[10px] font-semibold uppercase tracking-[0.16em] ${variant === "admin" ? "text-muted-foreground" : "text-foreground tracking-wider"}`}>
                           {section.title}
                         </h3>
                       )}
-                      <ul className="flex flex-col gap-2">
+                      <ul className={variant === "admin" ? "flex flex-col gap-1" : "flex flex-col gap-2"}>
                         {section.items.map((item, itemIndex) => renderItem(item, itemIndex))}
                       </ul>
                     </div>
@@ -185,13 +191,13 @@ export function Sidebar({ items, sections, type, user, onLogout, logoSrc, onItem
           </div>
         ) : (
           <div className="fixed bottom-0 left-0 right-0 z-50 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-t border-border py-2">
-            <ul className="flex flex-row w-full justify-around items-center max-w-2xl mx-auto px-2">
+            <ul className={`flex flex-row items-center px-2 ${variant === "admin" ? "w-max min-w-full justify-start gap-1 overflow-x-auto" : "w-full justify-around max-w-2xl mx-auto"}`}>
               {/* Flatten sections into items for footer mode */}
               {(items || sections?.flatMap(s => s.items) || []).map((item, index) => {
                 const isActive = pathname === item.href || pathname?.startsWith(item.href + '/')
 
                 return (
-                  <li key={`${item.href}-${index}`} className="flex-1 relative">
+                  <li key={`${item.href}-${index}`} className={`relative ${variant === "admin" ? "w-[76px] shrink-0" : "flex-1"}`}>
                     <Link
                       href={item.href}
                       onClick={onItemClick}

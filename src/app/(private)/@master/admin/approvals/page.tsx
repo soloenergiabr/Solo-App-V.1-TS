@@ -218,18 +218,18 @@ function ApprovalsPage() {
                 />
             }
         >
-            <Card>
+            <Card className="overflow-hidden">
                 <CardContent className="p-0">
                     {/* Loading */}
                     {isLoading && (
-                        <div className="flex h-48 items-center justify-center">
-                            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                        <div className="space-y-3 p-6">
+                            {Array.from({ length: 4 }, (_, i) => <div key={i} className="h-12 animate-pulse rounded-lg bg-muted" />)}
                         </div>
                     )}
 
                     {/* Error */}
                     {isError && !isLoading && (
-                        <div className="flex h-48 flex-col items-center justify-center text-center">
+                        <div className="flex min-h-56 flex-col items-center justify-center p-6 text-center">
                             <XCircle className="mb-3 h-9 w-9 text-destructive" />
                             <p className="font-medium text-destructive">Erro ao carregar aprovações</p>
                             <p className="mt-1 max-w-md text-sm text-muted-foreground">
@@ -242,7 +242,7 @@ function ApprovalsPage() {
 
                     {/* Empty */}
                     {!isLoading && !isError && !hasData && (
-                        <div className="flex h-48 flex-col items-center justify-center rounded-md border border-dashed text-center m-6">
+                        <div className="m-5 flex min-h-56 flex-col items-center justify-center rounded-xl border border-dashed bg-muted/20 p-6 text-center">
                             <ClipboardCheck className="mb-3 h-9 w-9 text-muted-foreground" />
                             <p className="font-medium">Nenhuma pendencia</p>
                             <p className="mt-1 max-w-md text-sm text-muted-foreground">
@@ -253,7 +253,8 @@ function ApprovalsPage() {
 
                     {/* Table */}
                     {!isLoading && !isError && hasData && (
-                        <Table>
+                        <div className="overflow-x-auto">
+                        <Table className="min-w-[760px]">
                             <TableHeader>
                                 <TableRow>
                                     <TableHead>Cliente</TableHead>
@@ -266,7 +267,7 @@ function ApprovalsPage() {
                             <TableBody>
                                 {items!.map((item) => (
                                     <TableRow key={`${item.type}-${item.id}`}>
-                                        <TableCell className="font-medium">
+                                         <TableCell className="font-medium">
                                             {item.clientName}
                                         </TableCell>
                                         <TableCell>
@@ -308,6 +309,7 @@ function ApprovalsPage() {
                                 ))}
                             </TableBody>
                         </Table>
+                        </div>
                     )}
                 </CardContent>
             </Card>

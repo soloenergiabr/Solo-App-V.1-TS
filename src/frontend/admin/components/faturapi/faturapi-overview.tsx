@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, Loader2, RefreshCw, RotateCcw } from 'lucide-react';
+import { AlertTriangle, RefreshCw, RotateCcw } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -30,7 +30,14 @@ export function FaturapiOverviewScreen() {
     const actions = useFaturapiOverviewActions();
 
     if (isLoading) {
-        return <div className="flex h-48 items-center justify-center"><Loader2 className="size-8 animate-spin text-primary" /></div>;
+        return (
+            <div className="space-y-4" aria-label="Carregando visão da Faturapi">
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                    {Array.from({ length: 4 }, (_, i) => <div key={i} className="h-28 animate-pulse rounded-xl bg-muted" />)}
+                </div>
+                <div className="h-64 animate-pulse rounded-xl bg-muted" />
+            </div>
+        );
     }
     if (isError || !data) {
         return (
@@ -56,7 +63,7 @@ export function FaturapiOverviewScreen() {
                 </Alert>
             )}
 
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <BalanceCard balanceCents={data.balance?.balanceCents ?? null} />
                 <StatCard title="Buscas (30 dias)" value={data.usage ? `${data.usage.completed} ok · ${data.usage.failed} falhas` : '—'}
                     hint={data.usage ? `Custo ${formatCents(data.usage.costCents)}` : undefined} />
@@ -69,12 +76,12 @@ export function FaturapiOverviewScreen() {
 
             <div className="flex justify-end">
                 <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
-                    <RefreshCw className={`size-4 ${isFetching ? 'animate-spin' : ''}`} /> Atualizar
+                    <RefreshCw className={`mr-2 size-4 ${isFetching ? 'animate-spin' : ''}`} /> Atualizar
                 </Button>
             </div>
 
             <Tabs defaultValue="units">
-                <TabsList>
+                <TabsList className="flex h-auto w-full justify-start gap-1 overflow-x-auto sm:w-fit">
                     <TabsTrigger value="units">Unidades ({data.units.length})</TabsTrigger>
                     <TabsTrigger value="connections">Conexoes ({data.connections.length})</TabsTrigger>
                     <TabsTrigger value="extractions">Extrações</TabsTrigger>
@@ -125,8 +132,8 @@ function UnitsTable({ units, actions }: { units: FaturapiOverview['units']; acti
     if (units.length === 0) return <Empty text="Nenhuma unidade monitorada na Faturapi." />;
     return (
         <Card>
-            <CardContent className="p-0">
-                <Table>
+            <CardContent className="overflow-x-auto p-0">
+                <Table className="min-w-[920px]">
                     <TableHeader>
                         <TableRow>
                             <TableHead>UC</TableHead>
@@ -183,9 +190,9 @@ function AssignUnit({
         );
     }
     return (
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-[230px] flex-col gap-2 sm:flex-row sm:items-center">
             <Select value={consumerUnitId} onValueChange={setConsumerUnitId}>
-                <SelectTrigger className="h-8 w-56"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="h-9 w-full sm:w-56"><SelectValue /></SelectTrigger>
                 <SelectContent>
                     {candidates.map((c) => (
                         <SelectItem key={c.id} value={c.id}>{c.client.name} · {c.name ?? 'UC'}</SelectItem>
@@ -204,8 +211,8 @@ function ConnectionsTable({ connections, actions }: { connections: FaturapiOverv
     if (connections.length === 0) return <Empty text="Nenhuma conexão na Faturapi. Crie pela aba Faturapi do cliente." />;
     return (
         <Card>
-            <CardContent className="p-0">
-                <Table>
+            <CardContent className="overflow-x-auto p-0">
+                <Table className="min-w-[850px]">
                     <TableHeader>
                         <TableRow>
                             <TableHead>Login</TableHead>
@@ -262,9 +269,9 @@ function AssignConnection({ connectionId, actions }: { connectionId: string; act
     });
 
     return (
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-[240px] flex-col gap-2 sm:flex-row sm:items-center">
             <Select value={clientId} onValueChange={setClientId}>
-                <SelectTrigger className="h-8 w-56"><SelectValue placeholder="Escolha o cliente" /></SelectTrigger>
+                <SelectTrigger className="h-9 w-full sm:w-56"><SelectValue placeholder="Escolha o cliente" /></SelectTrigger>
                 <SelectContent>
                     {(clients.data ?? []).map((client) => (
                         <SelectItem key={client.id} value={client.id}>{client.name} · {client.email}</SelectItem>
@@ -283,8 +290,8 @@ function ExtractionsTable({ extractions }: { extractions: FaturapiOverview['extr
     if (extractions.length === 0) return <Empty text="Nenhuma extração ainda." />;
     return (
         <Card>
-            <CardContent className="p-0">
-                <Table>
+            <CardContent className="overflow-x-auto p-0">
+                <Table className="min-w-[720px]">
                     <TableHeader>
                         <TableRow>
                             <TableHead>Quando</TableHead>
@@ -322,8 +329,8 @@ function EventsTable({ events, actions }: { events: FaturapiOverview['events']; 
     if (events.length === 0) return <Empty text="Nenhum webhook recebido ainda." />;
     return (
         <Card>
-            <CardContent className="p-0">
-                <Table>
+            <CardContent className="overflow-x-auto p-0">
+                <Table className="min-w-[680px]">
                     <TableHeader>
                         <TableRow>
                             <TableHead>Recebido</TableHead>
@@ -364,5 +371,5 @@ function EventsTable({ events, actions }: { events: FaturapiOverview['events']; 
 }
 
 function Empty({ text }: { text: string }) {
-    return <p className="rounded-md border border-dashed p-8 text-center text-sm text-muted-foreground">{text}</p>;
+    return <p className="flex min-h-44 items-center justify-center rounded-xl border border-dashed bg-muted/15 px-5 py-8 text-center text-sm text-muted-foreground">{text}</p>;
 }

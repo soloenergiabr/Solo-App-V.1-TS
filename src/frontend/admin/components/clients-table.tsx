@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { useAuthenticatedApi } from '@/frontend/auth/hooks/useAuthenticatedApi';
 import { EditClientDialog } from './edit-client-dialog';
 import { DeleteClientDialog } from './delete-client-dialog';
-import { Loader2, Eye, Search } from 'lucide-react';
+import { Eye, Search, UsersRound } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
@@ -50,7 +50,7 @@ export function ClientsTable() {
             } else {
                 toast.error(response.data.message || 'Erro ao buscar clientes');
             }
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error('Error fetching clients:', error);
             toast.error('Erro ao carregar lista de clientes');
         } finally {
@@ -65,9 +65,9 @@ export function ClientsTable() {
     const getStatusBadge = (status: string) => {
         switch (status) {
             case 'client':
-                return <Badge variant="default">Cliente</Badge>;
+                return <Badge variant="success">Cliente</Badge>;
             case 'lead':
-                return <Badge variant="secondary">Lead</Badge>;
+                return <Badge variant="warning">Lead</Badge>;
             case 'inactive':
                 return <Badge variant="destructive">Inativo</Badge>;
             default:
@@ -77,8 +77,8 @@ export function ClientsTable() {
 
     if (isLoading) {
         return (
-            <div className="flex justify-center items-center h-64">
-                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            <div className="space-y-3 rounded-xl border p-4">
+                {Array.from({ length: 5 }, (_, i) => <div key={i} className="h-12 animate-pulse rounded-lg bg-muted" />)}
             </div>
         );
     }
@@ -93,9 +93,9 @@ export function ClientsTable() {
         : clients;
 
     return (
-        <div className="space-y-3">
-        <div className="flex items-center justify-between gap-3">
-        <div className="relative w-full max-w-sm">
+        <div className="space-y-4">
+        <div className="flex flex-col gap-3 rounded-xl border bg-card p-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative w-full sm:max-w-md">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
                 value={search}
@@ -121,8 +121,8 @@ export function ClientsTable() {
             )}
         />
         </div>
-        <div className="rounded-md border">
-            <Table>
+        <div className="overflow-x-auto rounded-xl border bg-card">
+            <Table className="min-w-[760px]">
                 <TableHeader>
                     <TableRow>
                         <TableHead>Nome</TableHead>
@@ -135,15 +135,19 @@ export function ClientsTable() {
                 <TableBody>
                     {visible.length === 0 ? (
                         <TableRow>
-                            <TableCell colSpan={5} className="h-24 text-center">
-                                {term ? 'Nenhum cliente encontrado para essa busca.' : 'Nenhum cliente cadastrado ainda.'}
+                            <TableCell colSpan={5} className="h-48 text-center">
+                                <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                                    <UsersRound className="h-7 w-7" />
+                                    <span className="font-medium text-foreground">{term ? 'Nenhum cliente encontrado para essa busca.' : 'Nenhum cliente cadastrado ainda.'}</span>
+                                    {!term && <span className="text-sm">Use “Novo cliente” para incluir o primeiro cadastro.</span>}
+                                </div>
                             </TableCell>
                         </TableRow>
                     ) : (
                         visible.map((client) => (
                             <TableRow
                                 key={client.id}
-                                className="cursor-pointer"
+                                className="cursor-pointer transition-colors hover:bg-muted/40"
                                 onClick={() => router.push(`/clients/${client.id}`)}
                             >
                                 <TableCell className="font-medium">{client.name}</TableCell>
