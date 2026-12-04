@@ -27,13 +27,13 @@ function ControlePage() {
 
     if (error) {
         return (
-            <div className="container mx-auto p-6">
-                <Alert variant="destructive">
-                    <AlertCircle className="h-4 w-4" />
-                    <AlertTitle>Erro ao carregar Controle</AlertTitle>
+            <PageLayout header={<PageHeader title="Controle" subtitle="Você no controle da sua energia." />}>
+                <Alert variant="destructive" className="border-destructive/30">
+                    <AlertCircle className="size-4" />
+                    <AlertTitle>Não foi possível carregar seu resumo</AlertTitle>
                     <AlertDescription>{error}</AlertDescription>
                 </Alert>
-            </div>
+            </PageLayout>
         );
     }
 
@@ -42,18 +42,12 @@ function ControlePage() {
             header={
                 <PageHeader
                     title="Controle"
-                    subtitle="Visão geral do seu sistema solar"
+                    subtitle="Você no controle da sua energia. Veja sua geração, economia e retorno."
                 />
             }
         >
             <div className="flex-1 overflow-y-auto">
                 <div className="space-y-4">
-                    {/* Onboarding Checklist + Pending Banner */}
-                    <OnboardingChecklist />
-
-                    {/* Cockpit Summary */}
-                    <CockpitSummary />
-
                     {/* Loading State */}
                     {isLoading && !overview ? (
                         <div className="space-y-4">
@@ -89,11 +83,13 @@ function ControlePage() {
                                     label="DINHEIRO"
                                     value={formatBRL(overview.month.moneySaved)}
                                     sublabel="economizado"
+                                    size="metric"
                                 />
                                 <MetricTile
                                     label="ENERGIA"
                                     value={formatKwh(overview.month.energyGeneratedKwh)}
                                     sublabel="gerada"
+                                    size="metric"
                                 />
                                 <MetricTile
                                     label="CONSUMO"
@@ -149,6 +145,7 @@ function ControlePage() {
                                     />
                                 </div>
                             </Link>
+
                         </>
                     ) : (
                         <Alert>
@@ -159,6 +156,9 @@ function ControlePage() {
                             </AlertDescription>
                         </Alert>
                     )}
+                    {/* Os próximos passos e detalhes seguem os indicadores, mas continuam visíveis sem dados. */}
+                    <OnboardingChecklist />
+                    <CockpitSummary />
                 </div>
             </div>
         </PageLayout>

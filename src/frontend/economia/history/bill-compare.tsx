@@ -117,12 +117,13 @@ export function BillCompare() {
     const bothSelected = !!leftBill && !!rightBill
 
     return (
-        <Card className="mt-6" data-testid="bill-compare">
+        <Card className="mt-6 overflow-hidden border-border/80 shadow-surface" data-testid="bill-compare">
             <CardHeader>
                 <CardTitle>Comparar contas</CardTitle>
+                <p className="text-sm text-muted-foreground">Veja o que mudou entre dois períodos, lado a lado.</p>
             </CardHeader>
             <CardContent className="space-y-4">
-                <div className="flex gap-4 flex-wrap">
+                <div className="flex flex-col gap-3 sm:flex-row sm:gap-4">
                     <div className="flex-1 min-w-[200px]">
                         <Select value={leftId} onValueChange={setLeftId}>
                             <SelectTrigger className="w-full" aria-label="Conta A">
@@ -163,7 +164,8 @@ export function BillCompare() {
                 )}
 
                 {bothSelected && (
-                    <Table>
+                    <div className="overflow-x-auto rounded-xl border border-border/70">
+                    <Table className="min-w-[620px]">
                         <TableHeader>
                             <TableRow>
                                 <TableHead>Métrica</TableHead>
@@ -193,6 +195,7 @@ export function BillCompare() {
                             })}
                         </TableBody>
                     </Table>
+                    </div>
                 )}
             </CardContent>
         </Card>

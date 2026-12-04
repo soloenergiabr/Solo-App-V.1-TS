@@ -86,15 +86,17 @@ export function SupportChat() {
     };
 
     return (
-        <Card className="w-full max-w-2xl mx-auto h-[600px] flex flex-col">
-            <CardHeader className="border-b">
+        <Card className="mx-auto flex h-[min(72dvh,680px)] min-h-[420px] w-full max-w-3xl flex-col overflow-hidden border-border/80 shadow-surface">
+            <CardHeader className="border-b bg-card/80 py-4">
                 <CardTitle className="flex items-center gap-2">
-                    <Bot className="h-6 w-6 text-primary" />
+                    <span className="flex size-9 items-center justify-center rounded-xl bg-primary/10">
+                        <Bot className="size-5 text-primary" />
+                    </span>
                     Suporte Solo Energia
                 </CardTitle>
             </CardHeader>
 
-            <CardContent className="flex-1 overflow-y-auto p-4 space-y-4">
+            <CardContent className="flex-1 space-y-4 overflow-y-auto bg-background/40 p-3 sm:p-5" aria-live="polite" aria-label="Mensagens da conversa">
                 {messages.map((message) => (
                     <div
                         key={message.id}
@@ -102,19 +104,19 @@ export function SupportChat() {
                             }`}
                     >
                         {message.role === 'assistant' && (
-                            <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
-                                <Bot className="h-5 w-5 text-primary-foreground" />
+                            <div className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+                                <Bot className="size-4" />
                             </div>
                         )}
 
                         <div
-                            className={`max-w-[80%] rounded-lg px-4 py-2 ${message.role === 'user'
-                                    ? 'bg-primary text-primary-foreground'
-                                    : 'bg-muted'
+                            className={`max-w-[88%] rounded-2xl px-4 py-3 shadow-sm sm:max-w-[78%] ${message.role === 'user'
+                                    ? 'rounded-br-md bg-primary text-primary-foreground'
+                                    : 'rounded-bl-md border border-border/70 bg-card text-foreground'
                                 }`}
                         >
-                            <p className="text-sm">{message.content}</p>
-                            <p className="text-xs opacity-70 mt-1">
+                            <p className="whitespace-pre-wrap text-sm leading-relaxed">{message.content}</p>
+                            <p className="mt-1.5 text-[11px] opacity-70">
                                 {message.timestamp.toLocaleTimeString('pt-BR', {
                                     hour: '2-digit',
                                     minute: '2-digit',
@@ -123,8 +125,8 @@ export function SupportChat() {
                         </div>
 
                         {message.role === 'user' && (
-                            <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center">
-                                <User className="h-5 w-5" />
+                            <div className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-secondary text-secondary-foreground">
+                                <User className="size-4" />
                             </div>
                         )}
                     </div>
@@ -132,11 +134,12 @@ export function SupportChat() {
 
                 {isLoading && (
                     <div className="flex gap-3 justify-start">
-                        <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
-                            <Bot className="h-5 w-5 text-primary-foreground" />
+                        <div className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+                            <Bot className="size-4" />
                         </div>
-                        <div className="bg-muted rounded-lg px-4 py-2">
-                            <Loader2 className="h-5 w-5 animate-spin" />
+                        <div className="flex items-center gap-2 rounded-2xl rounded-bl-md border border-border/70 bg-card px-4 py-3 text-xs text-muted-foreground">
+                            <Loader2 className="size-4 animate-spin" />
+                            Preparando resposta…
                         </div>
                     </div>
                 )}
@@ -144,17 +147,17 @@ export function SupportChat() {
                 <div ref={messagesEndRef} />
             </CardContent>
 
-            <div className="border-t p-4">
+            <div className="border-t bg-card p-3 sm:p-4">
                 <form onSubmit={handleSubmit} className="flex gap-2">
                     <Input
                         value={input}
                         onChange={(e) => setInput(e.target.value)}
                         placeholder="Digite sua pergunta..."
                         disabled={isLoading}
-                        className="flex-1"
+                        className="min-w-0 flex-1"
                     />
                     <Button type="submit" disabled={isLoading || !input.trim()}>
-                        <Send className="h-4 w-4" />
+                        <Send className="size-4" />
                     </Button>
                 </form>
             </div>

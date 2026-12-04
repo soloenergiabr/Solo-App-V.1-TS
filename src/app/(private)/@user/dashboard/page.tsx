@@ -8,6 +8,7 @@ import { InvertersComparisonChart } from '@/frontend/generation/components/dashb
 import { InverterMultiSelect } from '@/components/ui/inverter-multi-select';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
 import { AlertCircle, Filter, Zap, Activity, TrendingUp, Database } from "lucide-react";
 import { PageHeader, PageLayout } from '@/components/ui/page-layout';
 import { EfficiencyGauge } from '@/frontend/generation/components/dashboard/efficiency-gauge';
@@ -110,13 +111,18 @@ function GenerationDashboardPage() {
 
     if (error) {
         return (
-            <div className="container mx-auto p-6">
-                <Alert variant="destructive">
-                    <AlertCircle className="h-4 w-4" />
-                    <AlertTitle>Erro ao carregar dashboard</AlertTitle>
+            <PageLayout
+                header={<PageHeader title="Dashboard de Geração" subtitle="Você no controle da sua energia." />}
+            >
+                <Alert variant="destructive" className="border-destructive/30">
+                    <AlertCircle className="size-4" />
+                    <AlertTitle>Não foi possível carregar sua geração</AlertTitle>
                     <AlertDescription>{error}</AlertDescription>
+                    <Button variant="outline" size="sm" onClick={() => refetch()} className="mt-3">
+                        Tentar novamente
+                    </Button>
                 </Alert>
-            </div>
+            </PageLayout>
         );
     }
 
@@ -125,7 +131,7 @@ function GenerationDashboardPage() {
             header={
                 <PageHeader
                     title="Dashboard de Geração"
-                    subtitle='Acompanhe em tempo real a geração de energia do seu sistema'
+                    subtitle="Você no controle da sua energia. Acompanhe a geração e o estado do seu sistema."
                     actions={<ExportMenu onCsv={exportCsv} disabled={!analytics} />}
                 />
             }
@@ -170,12 +176,14 @@ function GenerationDashboardPage() {
                                             value={formatW(analytics.overview.totalPower)}
                                             sublabel="Quanto os painéis produzem neste momento"
                                             icon={<Activity className="size-4 text-primary" />}
+                                            size="metric"
                                         />
                                         <MetricTile
                                             label="GERAÇÃO HOJE"
                                             value={formatKwh(analytics.overview.totalEnergy)}
                                             sublabel="Energia produzida desde o amanhecer"
                                             icon={<Zap className="size-4 text-primary" />}
+                                            size="metric"
                                         />
                                         <MetricTile
                                             label="PICO DE POTÊNCIA"
@@ -198,6 +206,7 @@ function GenerationDashboardPage() {
                                             value={formatKwh(analytics.overview.totalEnergy)}
                                             sublabel="Soma de tudo o que foi gerado no período"
                                             icon={<Zap className="size-4 text-primary" />}
+                                            size="metric"
                                         />
                                         <MetricTile
                                             label="POTÊNCIA MÉDIA"

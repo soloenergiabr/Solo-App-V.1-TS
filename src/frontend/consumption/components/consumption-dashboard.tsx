@@ -31,11 +31,15 @@ export function ConsumptionDashboard({ clientId, embedded = false }: Consumption
                 <AlertCircle className="h-4 w-4" />
                 <AlertTitle>Erro ao carregar dashboard</AlertTitle>
                 <AlertDescription>{error}</AlertDescription>
+                <Button variant="outline" size="sm" onClick={() => refetch()} className="mt-3">
+                    <RefreshCw className="size-4" />
+                    Tentar novamente
+                </Button>
             </Alert>
         </div>
     ) : (
         <div className="flex-1 overflow-y-auto">
-            <div className="p-4 space-y-4">
+            <div className="space-y-4 py-3 sm:py-4">
                 {isLoading && !data ? (
                     <div className="space-y-4">
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -55,9 +59,9 @@ export function ConsumptionDashboard({ clientId, embedded = false }: Consumption
                         />
 
                         {/* Consumption Chart Section with Navigation */}
-                        <Card>
+                        <Card className="overflow-hidden border-border/80 shadow-surface">
                             <CardContent className="p-0">
-                                <div className="p-4 border-b flex items-center justify-between">
+                                <div className="flex flex-col gap-3 border-b p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
                                     <div className="flex items-center gap-2">
                                         <Button
                                             variant="outline"
@@ -75,7 +79,7 @@ export function ConsumptionDashboard({ clientId, embedded = false }: Consumption
                                             disabled={isLoading}
                                             className="h-8 w-8"
                                         >
-                                            <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
+                                            <RefreshCw className={`size-4 ${isLoading ? 'animate-spin' : ''}`} />
                                         </Button>
                                     </div>
 
@@ -89,7 +93,7 @@ export function ConsumptionDashboard({ clientId, embedded = false }: Consumption
                                         >
                                             <ChevronLeft className="h-4 w-4" />
                                         </Button>
-                                        <span className="text-sm font-medium w-20 text-center">{getCurrentPeriodLabel()}</span>
+                                        <span className="min-w-24 text-center text-sm font-semibold text-foreground">{getCurrentPeriodLabel()}</span>
                                         <Button
                                             variant="outline"
                                             size="icon"
@@ -110,7 +114,7 @@ export function ConsumptionDashboard({ clientId, embedded = false }: Consumption
                         </Card>
                     </>
                 ) : (
-                    <Alert>
+                    <Alert className="border-border/80 bg-card">
                         <AlertCircle className="h-4 w-4" />
                         <AlertTitle>Nenhum dado disponível</AlertTitle>
                         <AlertDescription>

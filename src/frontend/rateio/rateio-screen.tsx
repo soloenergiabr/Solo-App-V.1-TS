@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Split } from 'lucide-react';
+import { RefreshCw, Split } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
@@ -118,9 +118,13 @@ export function RateioScreen({ embedded }: { embedded?: boolean }) {
 
             {/* Error state */}
             {!isLoading && error && (
-                <Alert variant="destructive">
+                <Alert variant="destructive" className="border-destructive/30">
                     <AlertTitle>Erro ao carregar rateios</AlertTitle>
                     <AlertDescription>{error?.message ?? 'Erro ao carregar rateios'}</AlertDescription>
+                    <Button variant="outline" size="sm" onClick={() => refetch()} className="mt-3">
+                        <RefreshCw className="size-4" />
+                        Tentar novamente
+                    </Button>
                 </Alert>
             )}
 
@@ -161,9 +165,9 @@ export function RateioScreen({ embedded }: { embedded?: boolean }) {
                                 setExpandedPlantId(open ? plant.id : null)
                             }
                         >
-                            <Card>
+                            <Card className="overflow-hidden border-border/80 shadow-surface">
                                 <CollapsibleTrigger asChild>
-                                    <CardHeader className="cursor-pointer hover:bg-muted/50">
+                                        <CardHeader className="cursor-pointer transition-colors hover:bg-muted/40">
                                         <div className="flex items-center justify-between">
                                             <div>
                                                 <CardTitle className="text-lg">

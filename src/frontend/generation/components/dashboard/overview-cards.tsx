@@ -29,8 +29,8 @@ export function OverviewCards({ analytics, isRealTime = false }: OverviewCardsPr
             icon: Activity,
             description: "Potência em tempo real",
             change: comparison?.percentageChange?.power,
-            color: "text-blue-600",
-            bgColor: "bg-blue-50",
+            color: "text-primary",
+            bgColor: "bg-primary/10",
         },
         {
             title: "Geração Hoje",
@@ -38,8 +38,8 @@ export function OverviewCards({ analytics, isRealTime = false }: OverviewCardsPr
             icon: Zap,
             description: "Energia gerada hoje",
             change: comparison?.percentageChange?.energy,
-            color: "text-yellow-600",
-            bgColor: "bg-yellow-50",
+            color: "text-energy",
+            bgColor: "bg-energy/10",
         },
         {
             title: "Pico de Potência",
@@ -48,16 +48,16 @@ export function OverviewCards({ analytics, isRealTime = false }: OverviewCardsPr
             description: overview.peakPowerTimestamp 
                 ? `Às ${new Date(overview.peakPowerTimestamp).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
                 : "Pico do dia",
-            color: "text-green-600",
-            bgColor: "bg-green-50",
+            color: "text-success",
+            bgColor: "bg-success/10",
         },
         {
             title: "Inversores Ativos",
             value: `${overview.activeInverters}/${overview.totalInverters}`,
             icon: Database,
             description: "Gerando agora",
-            color: "text-purple-600",
-            bgColor: "bg-purple-50",
+            color: "text-text-secondary",
+            bgColor: "bg-muted",
         },
     ] : [
         // Cards para Histórico (foco em energia)
@@ -67,8 +67,8 @@ export function OverviewCards({ analytics, isRealTime = false }: OverviewCardsPr
             icon: Zap,
             description: "Energia gerada no período",
             change: comparison?.percentageChange?.energy,
-            color: "text-yellow-600",
-            bgColor: "bg-yellow-50",
+            color: "text-energy",
+            bgColor: "bg-energy/10",
         },
         {
             title: "Potência Média",
@@ -76,8 +76,8 @@ export function OverviewCards({ analytics, isRealTime = false }: OverviewCardsPr
             icon: Activity,
             description: "Média do período",
             change: comparison?.percentageChange?.power,
-            color: "text-blue-600",
-            bgColor: "bg-blue-50",
+            color: "text-primary",
+            bgColor: "bg-primary/10",
         },
         {
             title: "Pico de Potência",
@@ -86,16 +86,16 @@ export function OverviewCards({ analytics, isRealTime = false }: OverviewCardsPr
             description: overview.peakPowerTimestamp 
                 ? `Em ${new Date(overview.peakPowerTimestamp).toLocaleDateString('pt-BR')}`
                 : "Pico registrado",
-            color: "text-green-600",
-            bgColor: "bg-green-50",
+            color: "text-success",
+            bgColor: "bg-success/10",
         },
         {
             title: "Pontos de Dados",
             value: `${overview.totalDataPoints}`,
             icon: Database,
             description: `${overview.activeInverters} inversores`,
-            color: "text-purple-600",
-            bgColor: "bg-purple-50",
+            color: "text-text-secondary",
+            bgColor: "bg-muted",
         },
     ];
 
@@ -106,29 +106,29 @@ export function OverviewCards({ analytics, isRealTime = false }: OverviewCardsPr
                 const hasPositiveChange = card.change !== undefined && card.change >= 0;
                 
                 return (
-                    <Card key={index}>
+                    <Card key={index} className="min-w-0 border-border/80 shadow-surface">
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">
+                            <CardTitle className="text-sm font-medium leading-snug">
                                 {card.title}
                             </CardTitle>
                             <div className={`${card.bgColor} p-2 rounded-lg`}>
-                                <Icon className={`h-4 w-4 ${card.color}`} />
+                                <Icon className={`size-4 ${card.color}`} />
                             </div>
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold">{card.value}</div>
+                            <div className="break-words font-display text-2xl font-semibold tracking-tight">{card.value}</div>
                             <div className="flex items-center justify-between mt-1">
                                 <p className="text-xs text-muted-foreground">
                                     {card.description}
                                 </p>
                                 {card.change !== undefined && (
                                     <div className={`flex items-center text-xs font-medium ${
-                                        hasPositiveChange ? 'text-green-600' : 'text-red-600'
+                                        hasPositiveChange ? 'text-success' : 'text-destructive'
                                     }`}>
                                         {hasPositiveChange ? (
-                                            <ArrowUp className="h-3 w-3 mr-1" />
+                                            <ArrowUp className="size-3 mr-1" />
                                         ) : (
-                                            <ArrowDown className="h-3 w-3 mr-1" />
+                                            <ArrowDown className="size-3 mr-1" />
                                         )}
                                         {formatPercentage(card.change)}
                                     </div>

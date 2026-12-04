@@ -1,12 +1,14 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { PageLayout, PageHeader } from '@/components/ui/page-layout';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useAuthenticatedApi } from '@/frontend/auth/hooks/useAuthenticatedApi';
-import { LoadingPage } from '@/components/ui/loading';
 import { Ticket, CheckCircle, Clock, AlertCircle, Copy, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import Image from 'next/image';
@@ -29,13 +31,18 @@ export default function VouchersPage() {
     const api = useAuthenticatedApi();
     const [redemptions, setRedemptions] = useState<Redemption[]>([]);
     const [isLoading, setIsLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
     const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
     useEffect(() => {
         fetchRedemptions();
+        // api helper identity changes on render; fetch once on mount like the original screen.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const fetchRedemptions = async () => {
+        setIsLoading(true);
+        setError(null);
         try {
             const response = await api.get('/club/redemptions');
             if (response.data.success) {
@@ -43,6 +50,7 @@ export default function VouchersPage() {
             }
         } catch (error) {
             console.error('Error fetching redemptions:', error);
+            setError('Não foi possível carregar seus vouchers. Tente novamente.');
             toast.error('Erro ao carregar vouchers');
         } finally {
             setIsLoading(false);
@@ -64,22 +72,22 @@ export default function VouchersPage() {
         switch (status) {
             case 'pending':
                 return (
-                    <Badge className="bg-warning text-foreground hover:bg-warning/90">
-                        <Clock className="h-3 w-3 mr-1" />
+                    <Badge className="bg-warning/15 text-warning hover:bg-warning/20">
+                        <Clock className="size-3 mr-1" />
                         Pendente
                     </Badge>
                 );
             case 'used':
                 return (
-                    <Badge className="bg-success text-white hover:bg-success/90">
-                        <CheckCircle className="h-3 w-3 mr-1" />
+                    <Badge className="bg-success/15 text-success hover:bg-success/20">
+                        <CheckCircle className="size-3 mr-1" />
                         Usado
                     </Badge>
                 );
             case 'expired':
                 return (
                     <Badge variant="destructive">
-                        <AlertCircle className="h-3 w-3 mr-1" />
+                        <AlertCircle className="size-3 mr-1" />
                         Expirado
                     </Badge>
                 );
@@ -87,7 +95,15 @@ export default function VouchersPage() {
     };
 
     if (isLoading) {
-        return <LoadingPage />;
+        return (
+            <PageLayout header={<PageHeader title="Meus Vouchers" subtitle="Acompanhe seus vouchers resgatados" />}>
+                <div className="space-y-3" aria-label="Carregando vouchers">
+                    {[...Array(3)].map((_, index) => (
+                        <Skeleton key={index} className="h-32 w-full rounded-2xl" />
+                    ))}
+                </div>
+            </PageLayout>
+        );
     }
 
     return (
@@ -100,32 +116,46 @@ export default function VouchersPage() {
             }
         >
             <div className="space-y-4">
-                {redemptions.length === 0 ? (
-                    <Card>
-                        <CardContent className="text-center py-12">
-                            <Ticket className="h-12 w-12 mx-auto mb-4 text-muted-foreground opacity-50" />
-                            <p className="text-muted-foreground">
+                {error ? (
+                    <Alert variant="destructive" className="border-destructive/30">
+                        <AlertCircle className="size-4" />
+                        <AlertTitle>Não foi possível mostrar seus vouchers</AlertTitle>
+                        <AlertDescription>{error}</AlertDescription>
+                        <Button variant="outline" size="sm" onClick={fetchRedemptions} className="mt-3">
+                            Tentar novamente
+                        </Button>
+                    </Alert>
+                ) : redemptions.length === 0 ? (
+                    <Card className="border-border/80 shadow-surface">
+                        <CardContent className="flex flex-col items-center py-12 text-center">
+                            <span className="mb-4 flex size-14 items-center justify-center rounded-2xl border border-primary/20 bg-primary/10">
+                                <Ticket className="size-6 text-primary" />
+                            </span>
+                            <p className="font-display text-lg font-semibold text-foreground">
                                 Você ainda não resgatou nenhuma oferta
                             </p>
-                            <p className="text-sm text-muted-foreground mt-1">
+                            <p className="mt-1 max-w-sm text-sm text-muted-foreground">
                                 Acesse o Clube Solo para ver as ofertas disponíveis
                             </p>
+                            <Button asChild className="mt-5">
+                                <Link href="/club">Ver ofertas do Clube Solo</Link>
+                            </Button>
                         </CardContent>
                     </Card>
                 ) : (
                     redemptions.map((redemption) => (
-                        <Card key={redemption.id} className={
+                        <Card key={redemption.id} className={`overflow-hidden border-border/80 shadow-surface ${
                             redemption.status === 'used'
-                                ? 'opacity-60'
+                                ? 'opacity-70'
                                 : redemption.status === 'expired'
-                                    ? 'opacity-40 border-destructive/30'
+                                    ? 'border-destructive/30 opacity-70'
                                     : ''
-                        }>
-                            <CardContent className="p-4">
-                                <div className="flex gap-4">
+                        }`}>
+                            <CardContent className="p-4 sm:p-5">
+                                <div className="flex flex-col gap-4 sm:flex-row">
                                     {/* Image */}
                                     {redemption.offer?.imageUrl && (
-                                        <div className="relative w-24 h-24 rounded-lg overflow-hidden flex-shrink-0">
+                                        <div className="relative size-20 shrink-0 overflow-hidden rounded-xl sm:size-24">
                                             <Image
                                                 src={redemption.offer.imageUrl}
                                                 alt={redemption.offer.title}
@@ -137,11 +167,11 @@ export default function VouchersPage() {
 
                                     {/* Info */}
                                     <div className="flex-1 min-w-0">
-                                        <div className="flex items-start justify-between gap-2">
+                                        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                                             {/* min-w-0: sem ele o título não trunca e empurra o badge para fora do card. */}
                                             <div className="min-w-0">
-                                                <h3 className="font-semibold truncate">
-                                                    {redemption.offer?.title}
+                                                <h3 className="truncate font-semibold text-foreground">
+                                                    {redemption.offer?.title ?? 'Oferta do Clube Solo'}
                                                 </h3>
                                                 <p className="text-sm text-muted-foreground">
                                                     {redemption.offer?.partner}
@@ -152,24 +182,24 @@ export default function VouchersPage() {
 
                                         {/* Redemption Code - Prominent */}
                                         {redemption.status === 'pending' && (
-                                            <div className="mt-3 p-3 bg-primary/10 rounded-lg">
+                                            <div className="mt-3 rounded-xl border border-primary/20 bg-primary/5 p-3 sm:p-4">
                                                 <p className="text-xs text-muted-foreground mb-1">
                                                     Código do voucher:
                                                 </p>
                                                 <div className="flex items-center gap-2">
-                                                    <span className="text-2xl font-mono font-bold tracking-widest text-primary">
+                                                    <span className="break-all font-mono text-xl font-semibold tracking-[0.12em] text-primary sm:text-2xl">
                                                         {redemption.redemptionCode}
                                                     </span>
                                                     <Button
                                                         variant="ghost"
                                                         size="icon"
-                                                        className="h-8 w-8"
+                                                        className="size-9 shrink-0"
                                                         onClick={() => handleCopyCode(redemption.redemptionCode)}
                                                     >
                                                         {copiedCode === redemption.redemptionCode ? (
-                                                            <Check className="h-4 w-4 text-success" />
+                                                            <Check className="size-4 text-success" />
                                                         ) : (
-                                                            <Copy className="h-4 w-4" />
+                                                            <Copy className="size-4" />
                                                         )}
                                                     </Button>
                                                 </div>

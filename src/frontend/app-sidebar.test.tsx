@@ -76,14 +76,18 @@ describe('AppSidebar', () => {
         expect(screen.getByRole('heading', { name: 'Energia' })).toBeInTheDocument()
         expect(screen.getByRole('heading', { name: 'Consumo' })).toBeInTheDocument()
         expect(screen.getByRole('heading', { name: 'Solo Club' })).toBeInTheDocument()
+        expect(screen.getByRole('heading', { name: 'Conta e suporte' })).toBeInTheDocument()
 
         expect(screen.getByText('Geração')).toBeInTheDocument()
         expect(screen.getByText('Minhas Usinas')).toBeInTheDocument()
         expect(screen.getByText('Economia')).toBeInTheDocument()
         expect(screen.getByText('Rateio')).toBeInTheDocument()
         expect(screen.getByText('Clube Solo')).toBeInTheDocument()
+        expect(screen.getByText('Meu Perfil')).toBeInTheDocument()
         expect(screen.getByText('Suporte')).toBeInTheDocument()
 
+        expect(screen.getByRole('link', { name: /Meu Perfil/ })).toHaveAttribute('href', '/profile')
+        expect(screen.getByRole('link', { name: /Suporte/ })).toHaveAttribute('href', '/support')
         expect(screen.getByRole('link', { name: /Economia/ })).toHaveAttribute('href', '/consumo?tab=economia')
         expect(screen.getByRole('link', { name: /Rateio/ })).toHaveAttribute('href', '/consumo?tab=rateio')
         expect(screen.getByRole('link', { name: /Histórico/ })).toHaveAttribute('href', '/consumo?tab=historico')
@@ -100,7 +104,11 @@ describe('AppSidebar', () => {
 
         expect(screen.getByText('Energia')).toBeInTheDocument()
         expect(screen.getByText('Consumo')).toBeInTheDocument()
-        expect(screen.getByText('Club')).toBeInTheDocument()
+        expect(screen.getByText('Clube')).toBeInTheDocument()
+        expect(screen.getByText('Perfil')).toBeInTheDocument()
+        expect(screen.getByText('Ajuda')).toBeInTheDocument()
+        expect(screen.getByRole('link', { name: 'Perfil' })).toHaveAttribute('href', '/profile')
+        expect(screen.getByRole('link', { name: 'Ajuda' })).toHaveAttribute('href', '/support')
 
         expect(screen.queryByText('Minhas Usinas')).toBeNull()
         expect(screen.queryByText('Solo Coins')).toBeNull()

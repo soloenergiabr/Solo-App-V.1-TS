@@ -33,7 +33,7 @@ export function OfferCard({ offer, onRedeem, isRedeeming, userBalance, userRedem
         if (isRedeeming) {
             return (
                 <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <Loader2 className="mr-2 size-4 animate-spin" />
                     Resgatando...
                 </>
             );
@@ -43,7 +43,7 @@ export function OfferCard({ offer, onRedeem, isRedeeming, userBalance, userRedem
         if (hasReachedMax) {
             return (
                 <>
-                    <CheckCircle className="mr-2 h-4 w-4" />
+                    <CheckCircle className="mr-2 size-4" />
                     {maxRedemptions === 1 ? 'Oferta Resgatada' : `Limite atingido (${maxRedemptions}/${maxRedemptions})`}
                 </>
             );
@@ -75,9 +75,9 @@ export function OfferCard({ offer, onRedeem, isRedeeming, userBalance, userRedem
     };
 
     return (
-        <Card className={`flex flex-col h-full overflow-hidden ${hasReachedMax ? 'opacity-70' : ''}`}>
+        <Card className={`flex h-full flex-col overflow-hidden rounded-2xl border-border/80 shadow-surface transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 ${hasReachedMax ? 'opacity-70' : ''}`}>
             {offer.imageUrl && (
-                <div className="relative w-full h-48">
+                <div className="relative h-44 w-full bg-muted sm:h-48">
                     <Image
                         src={offer.imageUrl}
                         alt={offer.title}
@@ -87,7 +87,7 @@ export function OfferCard({ offer, onRedeem, isRedeeming, userBalance, userRedem
                     {hasReachedMax && (
                         <div className="absolute inset-0 flex items-center justify-center bg-black/50">
                             <Badge className="bg-green-600 text-white text-sm py-1 px-3">
-                                <CheckCircle className="h-4 w-4 mr-1" />
+                                <CheckCircle className="size-4 mr-1" />
                                 {maxRedemptions === 1 ? 'Resgatado' : `${userRedemptionCount}x Resgatado`}
                             </Badge>
                         </div>
@@ -95,9 +95,9 @@ export function OfferCard({ offer, onRedeem, isRedeeming, userBalance, userRedem
                 </div>
             )}
             <CardHeader>
-                <div className="flex justify-between items-start">
-                    <div>
-                        <CardTitle className="text-lg">{offer.title}</CardTitle>
+                <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                        <CardTitle className="line-clamp-2 text-base leading-snug sm:text-lg">{offer.title}</CardTitle>
                         <CardDescription>{offer.partner}</CardDescription>
                     </div>
                     <div className="flex flex-col items-end gap-1">
@@ -122,7 +122,7 @@ export function OfferCard({ offer, onRedeem, isRedeeming, userBalance, userRedem
                             De <span className="line-through">{brl(originalPrice)}</span> por
                         </span>
                         <span className="text-lg font-semibold text-foreground">{brl(promoPrice)}</span>
-                        <Badge className="bg-emerald-600 text-white hover:bg-emerald-600">-{percentOff}%</Badge>
+                        <Badge className="bg-success/15 text-success hover:bg-success/20">-{percentOff}%</Badge>
                     </div>
                 ) : (promoPrice ?? originalPrice) != null && (
                     <p className="text-lg font-semibold">{brl((promoPrice ?? originalPrice)!)}</p>

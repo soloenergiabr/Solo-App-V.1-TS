@@ -20,22 +20,22 @@ export function MetricTile({
         <div
             data-slot="metric-tile"
             className={cn(
-                "flex flex-col gap-1 rounded-2xl border bg-card p-4",
+                "flex min-w-0 flex-col gap-1.5 rounded-2xl border border-border/80 bg-card p-4 shadow-surface transition-colors",
                 className,
             )}
         >
-            <span className="flex items-center gap-1 text-xs font-medium tracking-wide text-muted-foreground">
+            <span className="flex items-center gap-1.5 text-xs font-semibold tracking-[0.08em] text-muted-foreground">
                 {icon}
                 {label}
             </span>
             <span className={cn(
-                "font-display font-semibold text-foreground",
-                size === "metric" ? "text-2xl leading-metric sm:text-metric" : "text-2xl",
+                "break-words font-display font-semibold tracking-tight text-foreground",
+                size === "metric" ? "text-2xl leading-metric sm:text-metric" : "text-xl leading-tight sm:text-2xl",
             )}>
                 {value}
             </span>
             {sublabel ? (
-                <span className="text-xs text-muted-foreground">{sublabel}</span>
+                <span className="text-xs leading-relaxed text-muted-foreground">{sublabel}</span>
             ) : null}
         </div>
     )

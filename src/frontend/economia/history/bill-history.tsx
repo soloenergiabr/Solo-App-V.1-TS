@@ -116,9 +116,9 @@ export function BillHistory() {
                         </TableHeader>
                         <TableBody>
                             {yearBills.map((bill) => (
-                                <TableRow
+                        <TableRow
                                     key={bill.id}
-                                    className="cursor-pointer hover:bg-muted/50"
+                                    className="cursor-pointer transition-colors hover:bg-muted/60 focus-within:bg-muted/60"
                                     onClick={() => router.push('/economia/' + bill.id)}
                                 >
                                     <TableCell>
@@ -130,7 +130,7 @@ export function BillHistory() {
                                             ),
                                         )}
                                         {/* No celular a UC vai embaixo do mês para a tabela caber na tela. */}
-                                        <span className="block text-muted-foreground sm:hidden">{bill.consumerUnitName}</span>
+                                        <span className="mt-0.5 block max-w-[14rem] truncate text-xs text-muted-foreground sm:hidden">{bill.consumerUnitName}</span>
                                     </TableCell>
                                     <TableCell className="hidden sm:table-cell">{bill.consumerUnitName}</TableCell>
                                     <TableCell>{formatBRL(bill.amountDue)}</TableCell>

@@ -3,7 +3,7 @@
 import { Sidebar, SidebarItem, SidebarSection } from "@/components/ui/sidebar"
 import { useAuthContext } from "@/frontend/auth/contexts/auth-context"
 import { useIsMobile } from "@/hooks/use-mobile"
-import { ClipboardCheck, Coins, DollarSign, FileCheck, Gauge, Gift, HelpCircleIcon, Home, Percent, Ticket, Users, Zap, Receipt, ShieldCheck, SlidersHorizontal, UserCog, UserPlus } from "lucide-react"
+import { ClipboardCheck, Coins, DollarSign, FileCheck, Gauge, Gift, HelpCircleIcon, Home, Percent, Ticket, Users, Zap, Receipt, ShieldCheck, SlidersHorizontal, UserCog, UserPlus, UserRound } from "lucide-react"
 import { useTheme } from "next-themes"
 import { useAdminApprovals } from "@/frontend/admin/hooks/use-admin-approvals"
 
@@ -83,7 +83,9 @@ const vendedorSections: SidebarSection[] = [
         ],
     },
     {
+        title: 'Conta e suporte',
         items: [
+            { label: 'Meu Perfil', href: '/profile', icon: <UserRound className="size-4" /> },
             { label: 'Suporte', href: '/support', icon: <HelpCircleIcon className="size-4" /> },
         ],
     },
@@ -93,8 +95,9 @@ const vendedorMobileItems: SidebarItem[] = [
     { label: 'Controle', mobileLabel: 'Controle', href: '/controle', icon: <Gauge className="size-4" /> },
     { label: 'Energia', mobileLabel: 'Energia', href: '/energia', icon: <Zap className="size-4" /> },
     { label: 'Consumo', mobileLabel: 'Consumo', href: '/consumo', icon: <DollarSign className="size-4" /> },
-    { label: 'Solo Club', mobileLabel: 'Club', href: '/solo-club', icon: <Gift className="size-4" /> },
-    { label: 'Suporte', mobileLabel: 'Suporte', href: '/support', icon: <HelpCircleIcon className="size-4" /> },
+    { label: 'Solo Club', mobileLabel: 'Clube', href: '/solo-club', icon: <Gift className="size-4" /> },
+    { label: 'Perfil', mobileLabel: 'Perfil', href: '/profile', icon: <UserRound className="size-4" /> },
+    { label: 'Suporte', mobileLabel: 'Ajuda', href: '/support', icon: <HelpCircleIcon className="size-4" /> },
 ]
 
 export function AppSidebar() {

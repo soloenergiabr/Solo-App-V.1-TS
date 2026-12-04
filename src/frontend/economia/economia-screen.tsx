@@ -62,13 +62,13 @@ export function EconomiaScreen({ embedded = false }: EconomiaScreenProps) {
         <div className="flex flex-col items-stretch gap-1 sm:items-end">
             {/* Quebra em telas estreitas; antes os botoes vazavam para fora no celular. */}
             <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                <div className="flex items-center gap-1 rounded-lg border bg-card p-0.5 text-sm">
+                <div className="flex items-center gap-1 rounded-xl border border-border/80 bg-muted/50 p-1 text-sm">
                     <button
                         onClick={() => setTab('consolidado')}
                         className={
                             'rounded-md px-3 py-1 transition-colors ' +
                             (tab === 'consolidado'
-                                ? 'bg-primary text-primary-foreground font-medium'
+                                ? 'bg-card text-foreground font-semibold shadow-sm'
                                 : 'text-muted-foreground hover:text-foreground')
                         }
                     >
@@ -79,7 +79,7 @@ export function EconomiaScreen({ embedded = false }: EconomiaScreenProps) {
                         className={
                             'rounded-md px-3 py-1 transition-colors ' +
                             (tab === 'por-conta'
-                                ? 'bg-primary text-primary-foreground font-medium'
+                                ? 'bg-card text-foreground font-semibold shadow-sm'
                                 : 'text-muted-foreground hover:text-foreground')
                         }
                     >
@@ -100,10 +100,13 @@ export function EconomiaScreen({ embedded = false }: EconomiaScreenProps) {
         <>
             {/* Loading state */}
             {isLoading && (
-                <div className="space-y-3">
-                    <Skeleton className="h-16 w-full" />
-                    <Skeleton className="h-24 w-full" />
-                    <Skeleton className="h-24 w-full" />
+                <div className="space-y-4" aria-label="Carregando faturas">
+                    <Skeleton className="h-12 w-full rounded-2xl" />
+                    <div className="grid gap-3 sm:grid-cols-2">
+                        <Skeleton className="h-28 rounded-2xl" />
+                        <Skeleton className="h-28 rounded-2xl" />
+                    </div>
+                    <Skeleton className="h-44 w-full rounded-2xl" />
                 </div>
             )}
 

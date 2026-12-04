@@ -529,14 +529,25 @@ export function PlantWizardScreen() {
             }
         >
             {/* Step indicator */}
-            <div className="flex items-center gap-2 mb-6 overflow-x-auto pb-2">
+            <div className="mb-6 overflow-x-auto rounded-2xl border border-border/70 bg-card p-3 shadow-surface">
+                <div className="mb-3 flex items-center justify-between gap-3">
+                    <p className="text-sm font-semibold text-foreground">Etapa {STEP_INDEX(currentStep) + 1} de {STEPS.length}</p>
+                    <p className="text-xs text-muted-foreground">{STEPS[STEP_INDEX(currentStep)].label}</p>
+                </div>
+                <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                    <div
+                        className="h-full rounded-full bg-primary transition-all duration-200"
+                        style={{ width: `${((STEP_INDEX(currentStep) + 1) / STEPS.length) * 100}%` }}
+                    />
+                </div>
+            <div className="flex items-center gap-2 pb-1">
                 {STEPS.map((step, i) => {
                     const isActive = STEP_INDEX(currentStep) === i;
                     const isPast = STEP_INDEX(currentStep) > i;
                     return (
                         <div key={step.key} className="flex items-center gap-2 min-w-0">
                             <div
-                                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
+                                    className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
                                     isActive
                                         ? 'bg-primary text-primary-foreground'
                                         : isPast
@@ -555,6 +566,7 @@ export function PlantWizardScreen() {
                     );
                 })}
             </div>
+            </div>
 
             {/* Error alert */}
             {error && (
@@ -569,13 +581,13 @@ export function PlantWizardScreen() {
             <div className="flex-1">{stepContent()}</div>
 
             {/* Navigation buttons */}
-            <div className="flex items-center justify-between mt-6 pt-4 border-t">
+            <div className="sticky bottom-0 z-10 -mx-4 mt-6 flex items-center justify-between gap-3 border-t bg-background/95 px-4 py-4 backdrop-blur sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:backdrop-blur-none">
                 <Button
                     variant="outline"
                     onClick={goBack}
                     disabled={STEP_INDEX(currentStep) === 0 || isSubmitting}
                 >
-                    <ChevronLeft className="w-4 h-4 mr-1" />
+                    <ChevronLeft className="size-4 mr-1" />
                     Voltar
                 </Button>
 
@@ -583,12 +595,12 @@ export function PlantWizardScreen() {
                     <Button onClick={handleSubmit} disabled={isSubmitting}>
                         {isSubmitting ? (
                             <>
-                                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                <Loader2 className="size-4 mr-2 animate-spin" />
                                 Salvando...
                             </>
                         ) : (
                             <>
-                                <CheckCircle2 className="w-4 h-4 mr-1" />
+                                <CheckCircle2 className="size-4 mr-1" />
                                 Confirmar
                             </>
                         )}
@@ -596,7 +608,7 @@ export function PlantWizardScreen() {
                 ) : (
                     <Button onClick={goNext} disabled={!canGoNext()}>
                         Próximo
-                        <ChevronRight className="w-4 h-4 ml-1" />
+                        <ChevronRight className="size-4 ml-1" />
                     </Button>
                 )}
             </div>
