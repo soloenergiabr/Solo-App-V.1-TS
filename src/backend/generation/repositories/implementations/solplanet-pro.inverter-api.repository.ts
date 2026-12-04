@@ -59,22 +59,58 @@ export class SolplanetProInverterApiRepository extends InverterApiRepository {
     }
 
     async getRealTimeGeneration(): Promise<{ power: number, energy: number }> {
+        // plantDetail.totalPower is the installed capacity, not live output. The plant list
+        // carries the live values (pacnow, etoday, emonth) with their units.
+        const record = await this.findPlantListRecord()
+        if (record) {
+            return {
+                power: this.toKw(record.pacnow, record.pacnow_u),
+                energy: this.toKwh(record.etoday, record.etoday_u),
+            }
+        }
+
         const plantId = this.getProviderId()
         const detailResponse = await this.requestSolplanet<SolplanetPlantDetailResponse>('/plant/plantDetail', {
             method: 'GET',
             params: { plantId }
         })
-
         if (!detailResponse?.result) {
             throw new Error(
                 `Solplanet API returned no result for plant ${plantId} (inverter ${this.data?.id ?? 'unknown'})`
             )
         }
+        const detail = detailResponse.result as any
+        return { power: 0, energy: this.toKwh(detail.etoday, detail.etoday_u) }
+    }
 
-        const power = this.toNumber(detailResponse.result.totalPower ?? 0)
-        const energy = this.toNumber(detailResponse.result.etoday ?? 0)
+    private async findPlantListRecord(): Promise<any | null> {
+        const plantId = String(this.getProviderId())
+        let currentPage = 1
+        let totalPages = 1
+        do {
+            const response = await this.requestSolplanet<SolplanetPlantListResponse>('/overview/getPlantList', {
+                method: 'GET',
+                params: { current: currentPage, pageSize: 10, country: '', startDate: '', endDate: '', timeType: 1, devType: 3, version: 1 }
+            })
+            const result = response?.result as any
+            const hit = (result?.records ?? []).find((r: any) => String(r?.stationid ?? r?.plantId ?? r?.id) === plantId)
+            if (hit) return hit
+            totalPages = result?.totalPageNum ?? 1
+            currentPage++
+        } while (currentPage <= totalPages)
+        return null
+    }
 
-        return { power, energy }
+    private toKw(value: unknown, unit?: string): number {
+        const n = this.toNumber(value as any)
+        const u = (unit ?? 'W').toUpperCase()
+        return u === 'KW' ? n : u === 'MW' ? n * 1000 : n / 1000
+    }
+
+    private toKwh(value: unknown, unit?: string): number {
+        const n = this.toNumber(value as any)
+        const u = (unit ?? 'kWh').toUpperCase()
+        return u === 'MWH' ? n * 1000 : u === 'GWH' ? n * 1_000_000 : u === 'WH' ? n / 1000 : n
     }
 
     async getGenerationByDay(): Promise<number> {
@@ -83,6 +119,8 @@ export class SolplanetProInverterApiRepository extends InverterApiRepository {
     }
 
     async getGenerationByMonth(): Promise<number> {
+        const record = await this.findPlantListRecord()
+        if (record && record.emonth !== undefined) return this.toKwh(record.emonth, record.emonth_u)
         const plantId = this.getProviderId()
         const response = await this.requestSolplanet<SolplanetProductionResponse>('/chart/production/international/month', {
             method: 'GET',
