@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -23,7 +22,6 @@ export function LoginPage() {
     const { isSubmitting } = form.formState;
 
     const { login } = useAuthContext();
-    const router = useRouter();
 
     const onSubmit = async (values: LoginValues) => {
         setError('');
@@ -31,7 +29,7 @@ export function LoginPage() {
             const result = await login(values);
             if (result.success) {
                 // /controle e a home do cliente; o admin (master) nao tem essa rota.
-                router.push(result.user?.roles?.includes('master') ? '/dashboard' : '/controle');
+                window.location.assign(result.user?.roles?.includes('master') ? '/dashboard' : '/controle');
             } else {
                 setError(result.error || 'Não foi possível entrar');
             }
@@ -50,7 +48,7 @@ export function LoginPage() {
             </div>
 
             <Form {...form}>
-                <form className="space-y-4" onSubmit={form.handleSubmit(onSubmit)} noValidate>
+                <form method="post" className="space-y-4" onSubmit={form.handleSubmit(onSubmit)} noValidate>
                     {error && (
                         <Alert variant="destructive">
                             <AlertDescription>{error}</AlertDescription>
