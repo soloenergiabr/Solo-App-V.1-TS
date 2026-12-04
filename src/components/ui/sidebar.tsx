@@ -66,17 +66,17 @@ export function Sidebar({ items, sections, type, user, onLogout, logoSrc, onItem
           href={item.href}
           onClick={onItemClick}
           className={`
-                        flex items-center gap-3 px-4 py-3 rounded-lg
-                        transition-all duration-200 group
+                        group relative flex items-center gap-3 rounded-lg px-3.5 py-2.5
+                        transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar
                         ${isActive
-              ? 'bg-primary text-primary-foreground shadow-sm'
-              : 'text-muted-foreground hover:bg-primary/10 hover:text-primary-foreground'
+              ? 'bg-sidebar-accent text-sidebar-accent-foreground before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-energy'
+              : 'text-muted-foreground hover:bg-sidebar-accent/70 hover:text-sidebar-foreground active:bg-sidebar-accent'
             }
                     `}
         >
           <div className={`
-                        text-xl transition-transform duration-200
-                        ${isActive ? '' : 'group-hover:scale-110'}
+                        flex size-4 shrink-0 items-center justify-center text-current
+                        [&_svg]:size-4 [&_svg]:shrink-0
                     `}>
             {item.icon}
           </div>
@@ -196,8 +196,8 @@ export function Sidebar({ items, sections, type, user, onLogout, logoSrc, onItem
                       href={item.href}
                       onClick={onItemClick}
                       className={`
-                        flex flex-col items-center justify-center gap-1 py-2 px-2
-                        transition-all duration-200 rounded-lg
+                        flex flex-col items-center justify-center gap-1 rounded-lg px-2 py-2
+                        transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background
                         ${isActive
                           ? 'text-primary'
                           : 'text-muted-foreground hover:text-foreground'
@@ -205,13 +205,12 @@ export function Sidebar({ items, sections, type, user, onLogout, logoSrc, onItem
                       `}
                     >
                       <div className={`
-                        h-5 w-5 transition-all duration-200
-                        ${isActive ? 'scale-110' : ''}
+                        flex size-4 items-center justify-center [&_svg]:size-4 [&_svg]:shrink-0
                       `}>
                         {item.icon}
                       </div>
                       <p className={`
-                        text-[10px] font-medium text-center
+                        text-[10px] font-medium text-center leading-tight
                         ${isActive ? 'text-primary' : 'text-muted-foreground'}
                       `}>
                         {item.mobileLabel ?? item.label}
