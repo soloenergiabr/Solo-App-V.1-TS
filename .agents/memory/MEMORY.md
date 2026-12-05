@@ -1,2 +1,3 @@
 - [Git is the project source of truth](source-of-truth.md) — keep Replit configured to develop the application checked into GitHub.
 - [Theme color variable format](theme-color-variable-format.md) — keep semantic color variables as complete CSS colors for direct SVG and inline-style consumers.
+- [Next.js preview CSS cache](next-dev-css-cache.md) — If design tokens stay stale after restart, clear ignored `.next` output before diagnosing source CSS.

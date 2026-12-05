@@ -17,7 +17,7 @@ interface CostPieChartProps {
 const SEGMENTS = [
   { key: 'availability',  label: 'Disponibilidade',        color: '#FF481E' },
   { key: 'cip',           label: 'Ilum. Pública (CIP)',    color: '#FF7A45' },
-  { key: 'uncompensated', label: 'Consumo não compensado', color: '#FFC200' },
+  { key: 'uncompensated', label: 'Consumo não compensado', color: 'var(--chart-4)' },
   { key: 'icms',          label: 'ICMS',                   color: '#9E2A19' },
   { key: 'piscofins',     label: 'PIS/COFINS',             color: '#C44020' },
   { key: 'extras',        label: 'Serviços/Parcelas',      color: '#E36040' },

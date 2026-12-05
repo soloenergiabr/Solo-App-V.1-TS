@@ -124,7 +124,7 @@ export function AppSidebar() {
     const items = role === 'vendedor' ? vendedorMobileItems : undefined;
 
     // App is dark-first; brand wordmark reads on dark surfaces.
-    const logoSrc = resolvedTheme === 'light' ? '/logo-black-text.png' : '/brand/wordmark-light.png';
+    const logoSrc = resolvedTheme === 'light' ? '/logo-black-text.png' : '/brand/wordmark-light-orange.png';
 
     return (
         <Sidebar

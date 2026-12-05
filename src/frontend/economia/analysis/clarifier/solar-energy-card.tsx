@@ -62,8 +62,8 @@ export function SolarEnergyCard({ generated, injected, compensated, creditsBalan
 
         {/* Injected */}
         <div className="flex items-center gap-3 py-2.5 border-b border-border/50">
-          <div className="h-7 w-7 shrink-0 flex items-center justify-center rounded-md bg-yellow-500/10">
-            <ArrowDown className="h-3.5 w-3.5 text-yellow-500" />
+          <div className="h-7 w-7 shrink-0 flex items-center justify-center rounded-md bg-chart-2/10">
+            <ArrowDown className="h-3.5 w-3.5 text-chart-2" />
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex justify-between items-center">
@@ -71,7 +71,7 @@ export function SolarEnergyCard({ generated, injected, compensated, creditsBalan
               <span className="text-sm font-semibold text-foreground tabular-nums">{fmt(injected)}</span>
             </div>
             <div className="mt-1 h-1.5 bg-muted rounded-full overflow-hidden">
-              <div className="h-full bg-yellow-500 rounded-full transition-all" style={{ width: `${injectedPct}%` }} />
+              <div className="h-full bg-chart-2 rounded-full transition-all" style={{ width: `${injectedPct}%` }} />
             </div>
           </div>
         </div>

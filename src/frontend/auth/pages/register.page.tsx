@@ -167,7 +167,7 @@ export function RegisterPage() {
                         </div>
                         <div className="grid grid-cols-2 gap-4 mt-8">
                             <div className="rounded-lg border bg-muted/50 p-4">
-                                <Zap className="w-8 h-8 text-yellow-400 mx-auto mb-2" />
+                                <Zap className="w-8 h-8 text-primary mx-auto mb-2" />
                                 <p className="text-foreground text-sm text-center">Monitoramento em Tempo Real</p>
                             </div>
                             <div className="rounded-lg border bg-muted/50 p-4">
