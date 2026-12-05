@@ -17,7 +17,10 @@ const bill = (over: Partial<AccountBill>): AccountBill => ({
 })
 
 describe('ContasAPagar', () => {
-    beforeEach(() => Object.assign(navigator, { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } }))
+    beforeEach(() => Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: vi.fn().mockResolvedValue(undefined) },
+        configurable: true,
+    }))
     it('lists each bill with amount and a copy-pix button when payable', () => {
         render(<ContasAPagar bills={[bill({})]} />)
         expect(screen.getByText('Casa')).toBeInTheDocument()

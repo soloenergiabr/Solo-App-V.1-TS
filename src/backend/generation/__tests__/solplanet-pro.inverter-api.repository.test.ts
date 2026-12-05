@@ -41,13 +41,15 @@ describe('SolplanetProInverterApiRepository', () => {
         })
     })
 
-    it('returns real-time power and energy when Solplanet returns plant detail', async () => {
+    it('returns live power (pacnow) and today energy from the plant list, not the installed capacity', async () => {
         mockedAxios.mockResolvedValue({
             data: {
                 result: {
-                    totalPower: 4.2,
-                    etoday: 13.7,
-                    etotal: 100,
+                    totalPageNum: 1,
+                    records: [
+                        { stationid: 'other', pacnow: 9999, pacnow_u: 'W', etoday: 1, etoday_u: 'kWh' },
+                        { stationid: 'plant-123', totalpower: 6, pacnow: 4200, pacnow_u: 'W', etoday: 13.7, etoday_u: 'kWh' },
+                    ],
                 },
             },
         })

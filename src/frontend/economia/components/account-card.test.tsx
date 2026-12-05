@@ -17,7 +17,10 @@ const bill: AccountBill = {
 }
 
 describe('AccountCard', () => {
-    beforeEach(() => Object.assign(navigator, { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } }))
+    beforeEach(() => Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: vi.fn().mockResolvedValue(undefined) },
+        configurable: true,
+    }))
     it('shows UC, titular vs payer, amount, savings and copy pix', () => {
         render(<AccountCard bill={bill} />)
         expect(screen.getByText('Casa')).toBeInTheDocument()

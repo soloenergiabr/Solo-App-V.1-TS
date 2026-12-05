@@ -55,6 +55,16 @@ export async function seedShowcase(prisma: PrismaClient) {
         } });
     }
 
+    // Second plant on site (27 kWp, inverter without integration): registered for control only.
+    const plant2 = await prisma.plant.findFirst({ where: { clientId: client.id, name: 'Usina Croa dos Cocos II' } });
+    if (!plant2) {
+        await prisma.plant.create({ data: {
+            clientId: client.id, name: 'Usina Croa dos Cocos II', provider: 'manual', installedPowerKw: 27,
+            city: 'Croa dos Cocos', state: 'CE', timezone: 'America/Fortaleza', validationStatus: 'approved',
+            providerMetadata: { note: 'Inversor sem integração — cadastrada apenas para controle', installedPowerKwp: 27 },
+        } });
+    }
+
     const units = [
         { name: 'Croa dos Cocos — UC geradora', clientNumber: '5764703', installationNumber: '66256221', isGenerator: true, city: 'Croa dos Cocos' },
         { name: 'Casa Fortaleza (Grupo B)', clientNumber: '9007559', installationNumber: '60233841', isGenerator: false, city: 'Fortaleza' },
