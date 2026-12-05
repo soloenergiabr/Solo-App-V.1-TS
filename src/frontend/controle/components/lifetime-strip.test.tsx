@@ -10,4 +10,20 @@ describe('LifetimeStrip', () => {
         expect(screen.getByText(/R\$ 31\.000/)).toBeInTheDocument()
         expect(screen.getByText(/14 meses/)).toBeInTheDocument()
     })
+
+    it('hides accumulated zero and null values instead of presenting them as metrics', () => {
+        const { container } = render(
+            <LifetimeStrip totalGeneratedKwh={0} totalReturn={null} monthsActive={0} co2AvoidedTons={0} />,
+        )
+        expect(container.firstChild).toBeNull()
+    })
+
+    it('shows only positive accumulated values in a secondary presentation', () => {
+        render(
+            <LifetimeStrip totalGeneratedKwh={125} totalReturn={null} monthsActive={0} co2AvoidedTons={0} />,
+        )
+        expect(screen.getByText('ACUMULADO')).toBeInTheDocument()
+        expect(screen.getByText(/gerados/)).toBeInTheDocument()
+        expect(screen.queryByText(/CO₂/)).not.toBeInTheDocument()
+    })
 })

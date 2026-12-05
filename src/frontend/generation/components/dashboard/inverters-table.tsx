@@ -18,8 +18,7 @@ interface InvertersTableProps {
 }
 
 function deriveStatus(inverter: DashboardAnalytics['byInverter'][number]): TelemetryStatus {
-    if (!inverter.dataPoints) return 'unknown';
-    if (inverter.totalPower <= 0 && inverter.peakPower <= 0) return 'warning';
+    if (!inverter.dataPoints || (inverter.totalPower <= 0 && inverter.peakPower <= 0)) return 'unknown';
     return 'ok';
 }
 

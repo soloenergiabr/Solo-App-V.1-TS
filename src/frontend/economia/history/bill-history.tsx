@@ -107,10 +107,10 @@ export function BillHistory() {
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead>Mês</TableHead>
+                                <TableHead>Mês/ano</TableHead>
                                 <TableHead className="hidden sm:table-cell">UC</TableHead>
-                                <TableHead>Valor</TableHead>
-                                <TableHead>Economia</TableHead>
+                                <TableHead>Valor (R$)</TableHead>
+                                <TableHead>Economia (R$)</TableHead>
                                 <TableHead>Status</TableHead>
                             </TableRow>
                         </TableHeader>
@@ -122,13 +122,11 @@ export function BillHistory() {
                                     onClick={() => router.push('/economia/' + bill.id)}
                                 >
                                     <TableCell>
-                                        {capitalize(
-                                            format(
-                                                new Date(bill.referenceYear, bill.referenceMonth - 1),
-                                                'MMMM',
-                                                { locale: ptBR },
-                                            ),
-                                        )}
+                                        {capitalize(format(
+                                            new Date(bill.referenceYear, bill.referenceMonth - 1),
+                                            'MMMM',
+                                            { locale: ptBR },
+                                        ))}/{bill.referenceYear}
                                         {/* No celular a UC vai embaixo do mês para a tabela caber na tela. */}
                                         <span className="mt-0.5 block max-w-[14rem] truncate text-xs text-muted-foreground sm:hidden">{bill.consumerUnitName}</span>
                                     </TableCell>

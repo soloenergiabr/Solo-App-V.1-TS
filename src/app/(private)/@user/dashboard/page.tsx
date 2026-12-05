@@ -30,8 +30,7 @@ const formatW = (value: number) =>
 // Derive a telemetry status for each inverter from the data we already have:
 // no readings → unknown; readings but no power → atenção; otherwise ok.
 function inverterStatus(inv: DashboardAnalytics['byInverter'][number]): TelemetryStatus {
-    if (!inv.dataPoints) return 'unknown';
-    if (inv.totalPower <= 0 && inv.peakPower <= 0) return 'warning';
+    if (!inv.dataPoints || (inv.totalPower <= 0 && inv.peakPower <= 0)) return 'unknown';
     return 'ok';
 }
 
@@ -80,6 +79,11 @@ function GenerationDashboardPage() {
     const periodType: PeriodType = filters.generationUnitType ?? 'real_time';
     const isRealTime = periodType === 'real_time';
     const isWeek = periodType === 'week';
+    const hasPeriodMetrics = analytics
+        ? isRealTime
+            ? [analytics.overview.totalPower, analytics.overview.totalEnergy, analytics.overview.peakPower, analytics.overview.activeInverters].some((value) => value > 0)
+            : [analytics.overview.totalEnergy, analytics.overview.averagePower, analytics.overview.peakPower, analytics.overview.totalDataPoints].some((value) => value > 0)
+        : false;
 
     const chartData = (analytics?.timeSeries ?? []).map((point) => ({
         label: chartLabel(point.timestamp, periodType),
@@ -167,10 +171,12 @@ function GenerationDashboardPage() {
                                 </div>
                             )}
 
-                            {/* Métricas Compactas */}
+                            {/* Evita transformar um período sem leituras em vários indicadores zerados. */}
+                            {hasPeriodMetrics ? (
                             <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
                                 {isRealTime ? (
                                     <>
+                                        {analytics.overview.totalPower > 0 && (
                                         <MetricTile
                                             label="POTÊNCIA ATUAL"
                                             value={formatW(analytics.overview.totalPower)}
@@ -178,6 +184,8 @@ function GenerationDashboardPage() {
                                             icon={<Activity className="size-4 text-primary" />}
                                             size="metric"
                                         />
+                                        )}
+                                        {analytics.overview.totalEnergy > 0 && (
                                         <MetricTile
                                             label="GERAÇÃO HOJE"
                                             value={formatKwh(analytics.overview.totalEnergy)}
@@ -185,22 +193,30 @@ function GenerationDashboardPage() {
                                             icon={<Zap className="size-4 text-primary" />}
                                             size="metric"
                                         />
+                                        )}
+                                        {analytics.overview.peakPower > 0 && (
                                         <MetricTile
                                             label="PICO DE POTÊNCIA"
                                             value={formatW(analytics.overview.peakPower)}
                                             sublabel="Maior potência registrada no período"
                                             icon={<TrendingUp className="size-4 text-primary" />}
                                         />
+                                        )}
+                                        {analytics.overview.activeInverters > 0 && (
                                         <MetricTile
                                             label="INVERSORES ATIVOS"
                                             value={`${analytics.overview.activeInverters} / ${analytics.overview.totalInverters}`}
                                             sublabel="Equipamentos que enviaram dados hoje"
                                             icon={<Database className="size-4 text-primary" />}
                                         />
-                                        <EfficiencyGauge percent={efficiencyPct} hint="Potência média em relação ao pico do dia" />
+                                        )}
+                                        {analytics.overview.averagePower > 0 && analytics.overview.peakPower > 0 && (
+                                            <EfficiencyGauge percent={efficiencyPct} hint="Potência média em relação ao pico do dia" />
+                                        )}
                                     </>
                                 ) : (
                                     <>
+                                        {analytics.overview.totalEnergy > 0 && (
                                         <MetricTile
                                             label="ENERGIA TOTAL"
                                             value={formatKwh(analytics.overview.totalEnergy)}
@@ -208,27 +224,39 @@ function GenerationDashboardPage() {
                                             icon={<Zap className="size-4 text-primary" />}
                                             size="metric"
                                         />
+                                        )}
+                                        {analytics.overview.averagePower > 0 && (
                                         <MetricTile
                                             label="POTÊNCIA MÉDIA"
                                             value={formatW(analytics.overview.averagePower)}
                                             sublabel="Média das leituras do período"
                                             icon={<Activity className="size-4 text-primary" />}
                                         />
+                                        )}
+                                        {analytics.overview.peakPower > 0 && (
                                         <MetricTile
                                             label="PICO DE POTÊNCIA"
                                             value={formatW(analytics.overview.peakPower)}
                                             sublabel="Maior potência registrada no período"
                                             icon={<TrendingUp className="size-4 text-primary" />}
                                         />
+                                        )}
+                                        {analytics.overview.totalDataPoints > 0 && (
                                         <MetricTile
                                             label="PONTOS DE DADOS"
                                             value={`${analytics.overview.totalDataPoints}`}
                                             sublabel="Leituras recebidas dos inversores"
                                             icon={<Database className="size-4 text-primary" />}
                                         />
+                                        )}
                                     </>
                                 )}
                             </div>
+                            ) : (
+                                <div className="rounded-xl border border-border/70 bg-muted/20 p-4 text-sm text-muted-foreground">
+                                    Ainda não há valores positivos de geração ou potência neste período.
+                                </div>
+                            )}
 
                             {/* Status dos inversores */}
                             {analytics.byInverter.length > 0 && (
@@ -285,6 +313,9 @@ function GenerationDashboardPage() {
                                     dataKey="energia"
                                     xKey="label"
                                     valueLabel="Energia"
+                                    unitLabel="kWh"
+                                    periodLabel={getCurrentPeriodLabel()}
+                                    showLegend
                                     valueFormatter={(value) =>
                                         `${new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 }).format(value)} kWh`
                                     }

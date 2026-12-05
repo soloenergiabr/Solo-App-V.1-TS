@@ -136,9 +136,9 @@ describe('BillHistory', () => {
         expect(headings[1]).toHaveTextContent('2025')
 
         // Month names in pt-BR
-        expect(screen.getByText('Janeiro')).toBeInTheDocument()
-        expect(screen.getByText('Março')).toBeInTheDocument()
-        expect(screen.getByText('Novembro')).toBeInTheDocument()
+        expect(screen.getByText('Janeiro/2026')).toBeInTheDocument()
+        expect(screen.getByText('Março/2026')).toBeInTheDocument()
+        expect(screen.getByText('Novembro/2025')).toBeInTheDocument()
 
         // UC names (UC Residencial appears in two years)
         expect(screen.getAllByText('UC Residencial').length).toBeGreaterThanOrEqual(1)

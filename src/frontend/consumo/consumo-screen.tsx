@@ -78,7 +78,7 @@ export function ConsumoScreen() {
             <Tabs value={activeTab} onValueChange={handleTabChange}>
                 <div className="w-full overflow-x-auto">
                     <TabsList>
-                        <TabsTrigger value="economia">Economia</TabsTrigger>
+                        <TabsTrigger value="economia">Contas</TabsTrigger>
                         {!isPayer && <TabsTrigger value="rateio">Rateio</TabsTrigger>}
                         <TabsTrigger value="gd">
                             {isPayer ? 'Minha conta' : 'Geração Distribuída'}

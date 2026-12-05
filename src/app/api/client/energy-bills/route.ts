@@ -51,8 +51,8 @@ const createBill = async (request: NextRequest) => {
     const status = 'pending_review';
     const paymentStatus = data.paymentStatus ?? 'a_pagar';
 
-    // Upsert on the compound unique: [consumerUnitId, referenceMonth, referenceYear]
-    const bill = await prisma.energyBill.upsert({
+    const duplicateMessage = `Já existe uma conta para esta unidade consumidora na competência ${String(data.referenceMonth).padStart(2, '0')}/${data.referenceYear}. Consulte o histórico; o registro existente não foi alterado.`;
+    const existingBill = await prisma.energyBill.findUnique({
         where: {
             consumerUnitId_referenceMonth_referenceYear: {
                 consumerUnitId: data.consumerUnitId,
@@ -60,7 +60,20 @@ const createBill = async (request: NextRequest) => {
                 referenceYear: data.referenceYear,
             },
         },
-        create: {
+        select: { id: true },
+    });
+
+    if (existingBill) {
+        return NextResponse.json(
+            { success: false, message: duplicateMessage },
+            { status: 409 },
+        );
+    }
+
+    let bill;
+    try {
+        bill = await prisma.energyBill.create({
+            data: {
             clientId,
             plantId: data.plantId,
             consumerUnitId: data.consumerUnitId,
@@ -75,20 +88,24 @@ const createBill = async (request: NextRequest) => {
             estimatedSavings,
             status,
             paymentStatus,
-        },
-        update: {
-            plantId: data.plantId,
-            competenceDate,
-            monitoredGenerationKwh: data.monitoredGenerationKwh ?? null,
-            consumptionKwh: data.consumptionKwh ?? null,
-            injectedEnergyKwh: data.injectedEnergyKwh ?? null,
-            tariffPerKwh: data.tariffPerKwh ?? null,
-            totalBillValue: data.totalBillValue ?? null,
-            estimatedSavings,
-            status,
-            paymentStatus,
-        },
-    });
+            },
+        });
+    } catch (error) {
+        // A concurrent submission can pass the pre-check; preserve the same
+        // explicit duplicate response when the existing unique key wins.
+        if (
+            typeof error === 'object' &&
+            error !== null &&
+            'code' in error &&
+            error.code === 'P2002'
+        ) {
+            return NextResponse.json(
+                { success: false, message: duplicateMessage },
+                { status: 409 },
+            );
+        }
+        throw error;
+    }
 
     return NextResponse.json(
         { success: true, message: 'Fatura enviada para revisão', data: bill },

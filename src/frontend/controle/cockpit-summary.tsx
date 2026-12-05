@@ -96,18 +96,20 @@ export function CockpitSummary() {
     const tiles = [
         {
             icon: <Receipt className="h-5 w-5" />,
-            label: 'Faturas Pendentes',
+            label: 'Contas pendentes',
             value: String(data.pendingBills),
-            href: '/economia',
+            href: '/consumo?tab=economia',
+            amount: data.pendingBills,
             accentClass: data.pendingBills > 0
-                ? 'bg-amber-500/15 text-amber-500'
+                ? 'bg-primary/15 text-primary'
                 : 'bg-emerald-500/15 text-emerald-500',
         },
         {
             icon: <Zap className="h-5 w-5" />,
             label: 'Usinas Ativas',
             value: String(data.activePlants),
-            href: '/plants/wizard',
+            href: '/plants',
+            amount: data.activePlants,
             accentClass: 'bg-primary/15 text-primary',
         },
         {
@@ -115,23 +117,33 @@ export function CockpitSummary() {
             label: 'Rateios Pendentes',
             value: String(data.pendingRateios),
             href: '/rateio',
+            amount: data.pendingRateios,
             accentClass: data.pendingRateios > 0
-                ? 'bg-amber-500/15 text-amber-500'
+                ? 'bg-primary/15 text-primary'
                 : 'bg-emerald-500/15 text-emerald-500',
         },
         {
             icon: <DollarSign className="h-5 w-5" />,
-            label: 'Economia Total',
+            label: 'Economia acumulada',
             value: formatBRL(data.totalSavings),
             href: '/controle',
-            accentClass: 'bg-sky-500/15 text-sky-500',
+            amount: data.totalSavings,
+            accentClass: 'bg-primary/15 text-primary',
         },
-    ]
+    ].filter((tile) => tile.amount > 0)
 
+    if (tiles.length === 0) return null
     return (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             {tiles.map((tile) => (
-                <SummaryTile key={tile.label} {...tile} />
+                <SummaryTile
+                    key={tile.label}
+                    icon={tile.icon}
+                    label={tile.label}
+                    value={tile.value}
+                    href={tile.href}
+                    accentClass={tile.accentClass}
+                />
             ))}
         </div>
     )

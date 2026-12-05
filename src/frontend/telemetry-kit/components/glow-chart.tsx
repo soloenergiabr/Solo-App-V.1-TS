@@ -24,6 +24,9 @@ export function GlowChart({
     valueFormatter,
     valueLabel,
     bars = false,
+    periodLabel,
+    unitLabel,
+    showLegend = false,
 }: {
     data: Row[]
     dataKey: string
@@ -32,6 +35,9 @@ export function GlowChart({
     className?: string
     valueFormatter?: (value: number) => string
     valueLabel?: string
+    periodLabel?: string
+    unitLabel?: string
+    showLegend?: boolean
     /** Barras em vez de área (poucos pontos discretos, ex.: 7 dias da semana). */
     bars?: boolean
 }) {
@@ -81,28 +87,43 @@ export function GlowChart({
         <div
             data-slot="glow-chart"
             data-testid="glow-chart"
-            className={cn("rounded-2xl border bg-card p-2", className)}
+            role="img"
+            aria-label={`${valueLabel ?? dataKey}${unitLabel ? `, ${unitLabel}` : ""}${periodLabel ? `, período: ${periodLabel}` : ""}`}
+            className={cn("flex min-w-0 flex-col rounded-2xl border bg-card p-2", className)}
             style={{ height }}
         >
-            <ResponsiveContainer width="100%" height="100%">
-                {bars ? (
-                    <BarChart data={data}>
-                        {common}
-                        <Bar dataKey={dataKey} fill={`url(#${gradientId})`} stroke="var(--chart-1)" radius={[6, 6, 0, 0]} />
-                    </BarChart>
-                ) : (
-                    <AreaChart data={data}>
-                        {common}
-                        <Area
-                            type="monotone"
-                            dataKey={dataKey}
-                            stroke="var(--chart-1)"
-                            strokeWidth={2}
-                            fill={`url(#${gradientId})`}
-                        />
-                    </AreaChart>
-                )}
-            </ResponsiveContainer>
+            {(showLegend || periodLabel) && (
+                <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-2 pb-1 text-xs text-muted-foreground">
+                    {showLegend && (
+                        <span className="inline-flex items-center gap-2">
+                            <span className="size-2 rounded-full bg-chart-1" aria-hidden="true" />
+                            {valueLabel ?? dataKey}{unitLabel ? ` (${unitLabel})` : ""}
+                        </span>
+                    )}
+                    {periodLabel && <span>Período: {periodLabel}</span>}
+                </div>
+            )}
+            <div className="min-h-0 min-w-0 flex-1">
+                <ResponsiveContainer width="100%" height="100%">
+                    {bars ? (
+                        <BarChart data={data} margin={{ left: 0, right: 8, bottom: 4 }}>
+                            {common}
+                            <Bar dataKey={dataKey} fill={`url(#${gradientId})`} stroke="var(--chart-1)" radius={[6, 6, 0, 0]} />
+                        </BarChart>
+                    ) : (
+                        <AreaChart data={data} margin={{ left: 0, right: 8, bottom: 4 }}>
+                            {common}
+                            <Area
+                                type="monotone"
+                                dataKey={dataKey}
+                                stroke="var(--chart-1)"
+                                strokeWidth={2}
+                                fill={`url(#${gradientId})`}
+                            />
+                        </AreaChart>
+                    )}
+                </ResponsiveContainer>
+            </div>
         </div>
     )
 }

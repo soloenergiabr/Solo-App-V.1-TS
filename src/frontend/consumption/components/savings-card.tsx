@@ -1,4 +1,4 @@
-import { TrophyIcon, TrendingUp, Zap } from "lucide-react";
+import { TrophyIcon, TrendingUp } from "lucide-react";
 
 interface SavingsCardProps {
     totalSavings: number;
@@ -15,18 +15,28 @@ export function SavingsCard({ totalSavings, lastMonthSavings }: SavingsCardProps
             label: "Economia Total",
             value: formatCurrency(totalSavings),
             icon: TrophyIcon,
-            color: "text-yellow-500",
+            color: "text-primary",
+            amount: totalSavings,
         },
         {
             label: "Economia Último Mês",
-            value: lastMonthSavings ? formatCurrency(lastMonthSavings) : "R$ 0,00",
+            value: formatCurrency(lastMonthSavings ?? 0),
             icon: TrendingUp,
-            color: "text-green-500",
+            color: "text-primary",
+            amount: lastMonthSavings ?? 0,
         },
-    ];
+    ].filter((metric) => metric.amount > 0);
+
+    if (metrics.length === 0) {
+        return (
+            <p className="rounded-xl border border-border/70 bg-muted/20 p-4 text-sm text-muted-foreground">
+                Ainda não há economia registrada neste período.
+            </p>
+        );
+    }
 
     return (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 gap-3">
             {metrics.map((metric, index) => {
                 const Icon = metric.icon;
                 return (

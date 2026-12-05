@@ -59,8 +59,7 @@ export function EconomiaScreen({ embedded = false }: EconomiaScreenProps) {
         selectedId != null ? (bills ?? []).find((b) => b.id === selectedId) : undefined
 
     const actions = (
-        <div className="flex flex-col items-stretch gap-1 sm:items-end">
-            {/* Quebra em telas estreitas; antes os botoes vazavam para fora no celular. */}
+        <div className="flex flex-col items-stretch gap-2 sm:items-end">
             <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                 <div className="flex items-center gap-1 rounded-xl border border-border/80 bg-muted/50 p-1 text-sm">
                     <button
@@ -86,12 +85,22 @@ export function EconomiaScreen({ embedded = false }: EconomiaScreenProps) {
                         Por conta
                     </button>
                 </div>
-                <AddBillForm onSuccess={refetch} />
-                <AnalyzeBillDialog onSuccess={refetch} />
-                <AddGenerationForm onSuccess={refetch} />
+                <div className="grid w-full gap-2 sm:w-auto sm:grid-cols-2">
+                    <div className="flex flex-col gap-1">
+                        <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Conta de energia</span>
+                        <div className="flex flex-wrap gap-2">
+                            <AddBillForm onSuccess={refetch} />
+                            <AnalyzeBillDialog onSuccess={refetch} />
+                        </div>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                        <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Geração</span>
+                        <AddGenerationForm onSuccess={refetch} />
+                    </div>
+                </div>
             </div>
-            <p className="text-xs text-muted-foreground">
-                Tem o PDF da conta? Use &ldquo;Analisar conta&rdquo; para a IA preencher tudo.
+            <p className="max-w-xs text-left text-xs text-muted-foreground sm:text-right">
+                Cadastre a conta manualmente, envie o PDF para análise ou registre geração separadamente.
             </p>
         </div>
     )
@@ -182,7 +191,7 @@ export function EconomiaScreen({ embedded = false }: EconomiaScreenProps) {
     }
 
     return (
-        <PageLayout header={<PageHeader title="Economia" subtitle={String(year)} actions={actions} />}>
+        <PageLayout header={<PageHeader title="Contas de energia" subtitle={`Contas registradas em ${year}`} actions={actions} />}>
             {body}
         </PageLayout>
     )

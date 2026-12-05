@@ -71,37 +71,53 @@ function ControlePage() {
                             </div>
 
                             {/* PaybackGauge hero */}
-                            <PaybackGauge
-                                totalInvested={overview.investment.totalInvested}
-                                returned={overview.investment.returned}
-                                payoffLabel={overview.investment.expectedPayoffLabel ?? undefined}
-                            />
+                            {overview.investment.totalInvested > 0 && overview.investment.returned > 0 && (
+                                <PaybackGauge
+                                    totalInvested={overview.investment.totalInvested}
+                                    returned={overview.investment.returned}
+                                    payoffLabel={overview.investment.expectedPayoffLabel ?? undefined}
+                                />
+                            )}
 
                             {/* 4 indicadores do mês: 2x2 no celular, linha única no desktop */}
+                            {[overview.month.moneySaved, overview.month.energyGeneratedKwh, overview.month.energyConsumedKwh, overview.month.returnVsInvestment].some((value) => value !== 0) ? (
                             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                                {overview.month.moneySaved !== 0 && (
                                 <MetricTile
                                     label="DINHEIRO"
                                     value={formatBRL(overview.month.moneySaved)}
                                     sublabel="economizado"
                                     size="metric"
                                 />
+                                )}
+                                {overview.month.energyGeneratedKwh !== 0 && (
                                 <MetricTile
                                     label="ENERGIA"
                                     value={formatKwh(overview.month.energyGeneratedKwh)}
                                     sublabel="gerada"
                                     size="metric"
                                 />
+                                )}
+                                {overview.month.energyConsumedKwh !== 0 && (
                                 <MetricTile
                                     label="CONSUMO"
                                     value={formatKwh(overview.month.energyConsumedKwh)}
                                     sublabel="consumida"
                                 />
+                                )}
+                                {overview.month.returnVsInvestment !== 0 && (
                                 <MetricTile
                                     label="RETORNO"
                                     value={formatBRL(overview.month.returnVsInvestment)}
-                                    sublabel={`+${overview.month.monthChangePercent}%`}
+                                    sublabel={`${overview.month.monthChangePercent > 0 ? '+' : ''}${overview.month.monthChangePercent}%`}
                                 />
+                                )}
                             </div>
+                            ) : (
+                                <p className="rounded-xl border border-border/70 bg-muted/20 p-4 text-sm text-muted-foreground">
+                                    Ainda não há indicadores mensais disponíveis.
+                                </p>
+                            )}
 
                             {/* LifetimeStrip */}
                             <LifetimeStrip

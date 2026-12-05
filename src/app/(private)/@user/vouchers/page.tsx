@@ -12,6 +12,7 @@ import { useAuthenticatedApi } from '@/frontend/auth/hooks/useAuthenticatedApi';
 import { Ticket, CheckCircle, Clock, AlertCircle, Copy, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import Image from 'next/image';
+import { ClubSectionNav } from '@/frontend/club/club-section-nav';
 
 interface Redemption {
     id: string;
@@ -97,6 +98,9 @@ export default function VouchersPage() {
     if (isLoading) {
         return (
             <PageLayout header={<PageHeader title="Meus Vouchers" subtitle="Acompanhe seus vouchers resgatados" />}>
+                <div className="mb-4">
+                    <ClubSectionNav />
+                </div>
                 <div className="space-y-3" aria-label="Carregando vouchers">
                     {[...Array(3)].map((_, index) => (
                         <Skeleton key={index} className="h-32 w-full rounded-2xl" />
@@ -116,6 +120,7 @@ export default function VouchersPage() {
             }
         >
             <div className="space-y-4">
+                <ClubSectionNav />
                 {error ? (
                     <Alert variant="destructive" className="border-destructive/30">
                         <AlertCircle className="size-4" />

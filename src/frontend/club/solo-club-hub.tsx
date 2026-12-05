@@ -4,6 +4,7 @@ import Link from "next/link"
 import { ArrowUpRight, Coins, Gift, Ticket } from "lucide-react"
 import { PageLayout, PageHeader } from "@/components/ui/page-layout"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { ClubSectionNav } from "./club-section-nav"
 
 const navCards = [
     {
@@ -36,7 +37,9 @@ export function SoloClubHub() {
                 />
             }
         >
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="space-y-4">
+              <ClubSectionNav />
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {navCards.map((card) => (
                     <Link
                         key={card.href}
@@ -59,6 +62,7 @@ export function SoloClubHub() {
                         </Card>
                     </Link>
                 ))}
+              </div>
             </div>
         </PageLayout>
     )

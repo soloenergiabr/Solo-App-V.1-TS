@@ -32,19 +32,19 @@ vi.mock('@/frontend/auth/hooks/useAuthenticatedApi', () => ({
 describe('EconomiaScreen', () => {
     it('renders both manual bill entry and AI upload entry points', async () => {
         render(<EconomiaScreen />)
-        expect(await screen.findByText('Adicionar Fatura')).toBeInTheDocument()
+        expect(await screen.findByText('Adicionar conta')).toBeInTheDocument()
         expect(screen.getByText('Analisar conta (PDF)')).toBeInTheDocument()
         expect(
-            screen.getByText(/Tem o PDF da conta\? Use .*Analisar conta.* para a IA preencher tudo\./),
+            screen.getByText(/Cadastre a conta manualmente, envie o PDF para análise ou registre geração separadamente/),
         ).toBeInTheDocument()
         // Page title should be present in non-embedded mode
-        expect(screen.getByText('Economia')).toBeInTheDocument()
+        expect(screen.getByText('Contas de energia')).toBeInTheDocument()
     })
 
     it('renders inline actions and body without page title when embedded', async () => {
         render(<EconomiaScreen embedded />)
         // Entry points should still be present
-        expect(await screen.findByText('Adicionar Fatura')).toBeInTheDocument()
+        expect(await screen.findByText('Adicionar conta')).toBeInTheDocument()
         expect(screen.getByText('Analisar conta (PDF)')).toBeInTheDocument()
         // Page title "Economia" should NOT be rendered in embedded mode
         expect(screen.queryByText('Economia')).not.toBeInTheDocument()

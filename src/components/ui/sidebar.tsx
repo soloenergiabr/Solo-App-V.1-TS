@@ -2,8 +2,9 @@
 
 import Link from "next/link"
 import Image from "next/image"
-import { usePathname } from "next/navigation"
-import { LogOut } from "lucide-react"
+import { usePathname, useSearchParams } from "next/navigation"
+import { useEffect, useState } from "react"
+import { ChevronDown, LogOut } from "lucide-react"
 import { Button } from "./button"
 
 export type SidebarItem = {
@@ -30,10 +31,33 @@ type SidebarProps = {
   logoSrc?: string
   onItemClick?: () => void
   variant?: "default" | "admin"
+  collapsibleSections?: boolean
 }
 
-export function Sidebar({ items, sections, type, user, onLogout, logoSrc, onItemClick, variant = "default" }: SidebarProps) {
+export function Sidebar({ items, sections, type, user, onLogout, logoSrc, onItemClick, variant = "default", collapsibleSections = false }: SidebarProps) {
   const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const currentQuery = searchParams?.toString() ?? ""
+  const [expandedSections, setExpandedSections] = useState<Record<number, boolean>>(() =>
+    Object.fromEntries(
+      (sections ?? []).map((section, index) => [
+        index,
+        section.items.some((item) => pathname === item.href || pathname?.startsWith(item.href.split("?")[0] + "/")),
+      ]),
+    ),
+  )
+  const activeSectionIndex = sections?.findIndex((section) =>
+    section.items.some((item) => pathname === item.href.split("?")[0] || pathname?.startsWith(item.href.split("?")[0] + "/")),
+  ) ?? -1
+
+  useEffect(() => {
+    if (!collapsibleSections) return
+    if (activeSectionIndex >= 0) {
+      setExpandedSections((current) => current[activeSectionIndex]
+        ? current
+        : { ...current, [activeSectionIndex]: true })
+    }
+  }, [activeSectionIndex, collapsibleSections])
 
   const handleLogout = async () => {
     onLogout()
@@ -59,7 +83,10 @@ export function Sidebar({ items, sections, type, user, onLogout, logoSrc, onItem
 
   // Renderizar item individual
   const renderItem = (item: SidebarItem, index: number) => {
-    const isActive = pathname === item.href || pathname?.startsWith(item.href + '/')
+    const [itemPath, itemQuery] = item.href.split("?")
+    const isActive = pathname === itemPath
+      ? (!itemQuery || itemQuery === currentQuery)
+      : pathname?.startsWith(itemPath + '/')
 
     return (
       <li key={`${item.href}-${index}`}>
@@ -136,11 +163,33 @@ export function Sidebar({ items, sections, type, user, onLogout, logoSrc, onItem
                   {sections.map((section, sectionIndex) => (
                     <div key={sectionIndex}>
                       {section.title && (
-                        <h3 className={`px-4 mb-2 text-[10px] font-semibold uppercase tracking-[0.16em] ${variant === "admin" ? "text-muted-foreground" : "text-foreground tracking-wider"}`}>
-                          {section.title}
-                        </h3>
+                        collapsibleSections ? (
+                          <button
+                            type="button"
+                            aria-expanded={!!expandedSections[sectionIndex]}
+                            aria-controls={`sidebar-section-${sectionIndex}`}
+                            onClick={() => setExpandedSections((current) => ({
+                              ...current,
+                              [sectionIndex]: !current[sectionIndex],
+                            }))}
+                            className="mb-2 flex w-full items-center justify-between rounded-md px-3 py-2 text-left outline-none transition-colors hover:bg-sidebar-accent/70 focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+                          >
+                            <h3 className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                              {section.title}
+                            </h3>
+                            <ChevronDown className={`size-3.5 text-muted-foreground transition-transform ${expandedSections[sectionIndex] ? "rotate-180" : ""}`} aria-hidden="true" />
+                          </button>
+                        ) : (
+                          <h3 className={`px-4 mb-2 text-[10px] font-semibold uppercase tracking-[0.16em] ${variant === "admin" ? "text-muted-foreground" : "text-foreground tracking-wider"}`}>
+                            {section.title}
+                          </h3>
+                        )
                       )}
-                      <ul className={variant === "admin" ? "flex flex-col gap-1" : "flex flex-col gap-2"}>
+                      <ul
+                        id={collapsibleSections ? `sidebar-section-${sectionIndex}` : undefined}
+                        hidden={collapsibleSections && !expandedSections[sectionIndex]}
+                        className={variant === "admin" ? "flex flex-col gap-1" : "flex flex-col gap-2"}
+                      >
                         {section.items.map((item, itemIndex) => renderItem(item, itemIndex))}
                       </ul>
                     </div>
@@ -194,7 +243,10 @@ export function Sidebar({ items, sections, type, user, onLogout, logoSrc, onItem
             <ul className={`flex flex-row items-center px-2 ${variant === "admin" ? "w-max min-w-full justify-start gap-1 overflow-x-auto" : "w-full justify-around max-w-2xl mx-auto"}`}>
               {/* Flatten sections into items for footer mode */}
               {(items || sections?.flatMap(s => s.items) || []).map((item, index) => {
-                const isActive = pathname === item.href || pathname?.startsWith(item.href + '/')
+                const [itemPath, itemQuery] = item.href.split("?")
+                const isActive = pathname === itemPath
+                  ? (!itemQuery || itemQuery === currentQuery)
+                  : pathname?.startsWith(itemPath + '/')
 
                 return (
                   <li key={`${item.href}-${index}`} className={`relative ${variant === "admin" ? "w-[76px] shrink-0" : "flex-1"}`}>

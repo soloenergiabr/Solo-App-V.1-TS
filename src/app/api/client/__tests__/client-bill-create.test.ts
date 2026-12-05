@@ -12,7 +12,8 @@ vi.mock('@/lib/prisma', () => ({
             findFirst: vi.fn(),
         },
         energyBill: {
-            upsert: vi.fn(),
+            findUnique: vi.fn(),
+            create: vi.fn(),
         },
     },
 }));
@@ -50,7 +51,8 @@ describe('POST /api/client/energy-bills', () => {
             clientId: 'client-1',
             plantId: 'plant-1',
         } as any);
-        vi.mocked(prisma.energyBill.upsert).mockResolvedValue({
+        vi.mocked(prisma.energyBill.findUnique).mockResolvedValue(null);
+        vi.mocked(prisma.energyBill.create).mockResolvedValue({
             id: 'bill-1',
             clientId: 'client-1',
             plantId: 'plant-1',
@@ -78,6 +80,31 @@ describe('POST /api/client/energy-bills', () => {
         expect(body.success).toBe(true);
         expect(body.message).toBe('Fatura enviada para revisão');
         expect(body.data?.status).toBe('pending_review');
+    });
+
+    it('returns a conflict and does not replace a bill for the same unit and month', async () => {
+        vi.mocked(AuthMiddleware.requireAuth).mockResolvedValue({ clientId: 'client-1' } as any);
+        vi.mocked(prisma.plant.findFirst).mockResolvedValue({ id: 'plant-1', clientId: 'client-1' } as any);
+        vi.mocked(prisma.consumerUnit.findFirst).mockResolvedValue({
+            id: 'uc-1',
+            clientId: 'client-1',
+            plantId: 'plant-1',
+        } as any);
+        vi.mocked(prisma.energyBill.findUnique).mockResolvedValue({ id: 'existing-bill' } as any);
+
+        const response = await POST(mockRequest({
+            plantId: 'plant-1',
+            consumerUnitId: 'uc-1',
+            competenceDate: '2026-06-01',
+            referenceMonth: 6,
+            referenceYear: 2026,
+        }));
+        const body = await response.json();
+
+        expect(response.status).toBe(409);
+        expect(body.message).toContain('06/2026');
+        expect(body.message).toContain('não foi alterado');
+        expect(prisma.energyBill.create).not.toHaveBeenCalled();
     });
 
     it('rejects with 400 when plant is not found', async () => {

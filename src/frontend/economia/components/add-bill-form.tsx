@@ -90,7 +90,7 @@ export function AddBillForm({ onSuccess }: AddBillFormProps = {}) {
         defaultValues: {
             plantId: '',
             consumerUnitId: '',
-            competenceDate: new Date().toISOString().substring(0, 7),
+            competenceDate: `${currentYear}-${String(new Date().getMonth() + 1).padStart(2, '0')}`,
             referenceMonth: new Date().getMonth() + 1,
             referenceYear: currentYear,
             monitoredGenerationKwh: 0,
@@ -192,9 +192,9 @@ export function AddBillForm({ onSuccess }: AddBillFormProps = {}) {
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button variant="outline" size="sm">
+                <Button size="sm">
                     <Plus className="mr-2 h-4 w-4" />
-                    Adicionar Fatura
+                    Adicionar conta
                 </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[550px] max-h-[90vh] overflow-y-auto">
@@ -281,7 +281,7 @@ export function AddBillForm({ onSuccess }: AddBillFormProps = {}) {
                                 name="competenceDate"
                                 render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel>Mês de Referência</FormLabel>
+                    <FormLabel>Competência da conta (mês/ano)</FormLabel>
                                         <FormControl>
                                             <Input type="month" {...field} />
                                         </FormControl>

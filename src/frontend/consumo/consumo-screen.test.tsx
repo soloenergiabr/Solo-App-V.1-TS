@@ -129,7 +129,7 @@ describe('ConsumoScreen', () => {
     it('renders three tab triggers', () => {
         render(<ConsumoScreen />)
 
-        expect(screen.getByRole('tab', { name: 'Economia' })).toBeInTheDocument()
+        expect(screen.getByRole('tab', { name: 'Contas' })).toBeInTheDocument()
         expect(screen.getByRole('tab', { name: 'Rateio' })).toBeInTheDocument()
         expect(screen.getByRole('tab', { name: 'Histórico' })).toBeInTheDocument()
     })
@@ -139,8 +139,8 @@ describe('ConsumoScreen', () => {
 
         render(<ConsumoScreen />)
 
-        // Economia tab should be active (aria-selected)
-        expect(screen.getByRole('tab', { name: 'Economia' })).toHaveAttribute(
+        // Contas tab should be active (aria-selected)
+        expect(screen.getByRole('tab', { name: 'Contas' })).toHaveAttribute(
             'data-state',
             'active',
         )
@@ -181,7 +181,7 @@ describe('ConsumoScreen', () => {
 
         render(<ConsumoScreen />)
 
-        expect(screen.getByRole('tab', { name: 'Economia' })).toHaveAttribute(
+        expect(screen.getByRole('tab', { name: 'Contas' })).toHaveAttribute(
             'data-state',
             'active',
         )

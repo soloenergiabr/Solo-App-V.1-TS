@@ -2,6 +2,8 @@ import { CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Bar, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis, Legend, CartesianGrid } from "recharts";
 import { format, startOfYear, addMonths, getYear } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { AlertCircle } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 interface ConsumptionChartProps {
     data: {
@@ -69,13 +71,24 @@ export function ConsumptionChart({ data, periodLabel }: ConsumptionChartProps) {
     return (
         <>
             <CardHeader>
-                <CardTitle>Histórico de Consumo - {periodLabel}</CardTitle>
+                <CardTitle>Histórico de Consumo — {periodLabel}</CardTitle>
                 <CardDescription>
-                    Comparativo mensal de energia consumida, injetada e economia gerada
+                    Consumo e energia injetada em kWh; economia estimada em reais (R$).
                 </CardDescription>
             </CardHeader>
-            <div className="p-4">
-                <ResponsiveContainer width="100%" height={400}>
+            {data.length === 0 ? (
+                <div className="px-4 pb-4">
+                    <Alert>
+                        <AlertCircle className="size-4" />
+                        <AlertTitle>Sem contas neste período</AlertTitle>
+                        <AlertDescription>
+                            Quando houver contas registradas em {periodLabel}, o histórico mensal aparecerá aqui.
+                        </AlertDescription>
+                    </Alert>
+                </div>
+            ) : (
+            <div className="h-[320px] min-w-0 p-2 sm:h-[390px] sm:p-4" role="img" aria-label={`Histórico mensal de consumo e energia injetada em kWh e economia em reais para ${periodLabel}`}>
+                <ResponsiveContainer width="100%" height="100%">
                     <ComposedChart data={chartData}>
                         <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                         <XAxis
@@ -89,7 +102,8 @@ export function ConsumptionChart({ data, periodLabel }: ConsumptionChartProps) {
                             className="text-xs"
                             tickLine={false}
                             axisLine={false}
-                            label={{ value: 'Energia (kWh)', angle: -90, position: 'insideLeft' }}
+                            width={42}
+                            tickFormatter={(value) => new Intl.NumberFormat('pt-BR', { notation: 'compact' }).format(value)}
                         />
                         <YAxis
                             yAxisId="right"
@@ -97,13 +111,15 @@ export function ConsumptionChart({ data, periodLabel }: ConsumptionChartProps) {
                             className="text-xs"
                             tickLine={false}
                             axisLine={false}
-                            label={{ value: 'Economia (R$)', angle: 90, position: 'insideRight' }}
+                            width={42}
+                            tickFormatter={(value) => new Intl.NumberFormat('pt-BR', { notation: 'compact' }).format(value)}
                         />
                         <Tooltip
                             contentStyle={{
-                                backgroundColor: 'var(--background)',
+                                backgroundColor: 'var(--card)',
                                 border: '1px solid var(--border)',
-                                borderRadius: '6px',
+                                borderRadius: '0.75rem',
+                                color: 'var(--foreground)',
                             }}
                             formatter={(value: number, name: string) => {
                                 if (name === 'Economia') {
@@ -126,14 +142,14 @@ export function ConsumptionChart({ data, periodLabel }: ConsumptionChartProps) {
                             yAxisId="left"
                             dataKey="consumption"
                             name="Consumo"
-                            fill="var(--chart-1)" // Using chart-1 from theme (likely blue or primary)
+                            fill="var(--chart-1)"
                             radius={[4, 4, 0, 0]}
                         />
                         <Bar
                             yAxisId="left"
                             dataKey="injected"
                             name="Injetado"
-                            fill="var(--chart-2)" // Using chart-2 
+                            fill="var(--chart-2)"
                             radius={[4, 4, 0, 0]}
                         />
                         <Line
@@ -149,6 +165,7 @@ export function ConsumptionChart({ data, periodLabel }: ConsumptionChartProps) {
                     </ComposedChart>
                 </ResponsiveContainer>
             </div>
+            )}
         </>
     );
 }

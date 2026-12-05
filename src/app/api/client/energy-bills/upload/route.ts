@@ -50,7 +50,33 @@ const uploadClientBill = async (request: NextRequest) => {
     const buffer = Buffer.from(arrayBuffer);
     const mimeType = file.type || 'application/pdf';
 
-    // Upload PDF to object storage
+    // Run analyzer
+    const { referenceMonth, referenceYear, competenceDate, fields } = await analyzeBillPdf({
+        buffer,
+        mimeType,
+        fallback: consumerUnit,
+    });
+
+    const duplicateMessage = `Já existe uma conta para esta unidade consumidora na competência ${String(referenceMonth).padStart(2, '0')}/${referenceYear}. Consulte o histórico; o registro existente não foi alterado.`;
+    const existingBill = await prisma.energyBill.findUnique({
+        where: {
+            consumerUnitId_referenceMonth_referenceYear: {
+                consumerUnitId,
+                referenceMonth,
+                referenceYear,
+            },
+        },
+        select: { id: true },
+    });
+
+    if (existingBill) {
+        return NextResponse.json(
+            { success: false, message: duplicateMessage },
+            { status: 409 },
+        );
+    }
+
+    // Store the file only after the duplicate check, avoiding orphaned uploads.
     const fileKey = [
         'energy-bills',
         clientId,
@@ -62,13 +88,6 @@ const uploadClientBill = async (request: NextRequest) => {
         key: fileKey,
         body: buffer,
         contentType: mimeType,
-    });
-
-    // Run analyzer
-    const { referenceMonth, referenceYear, competenceDate, fields } = await analyzeBillPdf({
-        buffer,
-        mimeType,
-        fallback: consumerUnit,
     });
 
     const billData = {
@@ -85,17 +104,24 @@ const uploadClientBill = async (request: NextRequest) => {
         status: 'draft',
     };
 
-    const bill = await prisma.energyBill.upsert({
-        where: {
-            consumerUnitId_referenceMonth_referenceYear: {
-                consumerUnitId,
-                referenceMonth,
-                referenceYear,
-            },
-        },
-        update: billData,
-        create: billData,
-    });
+    let bill;
+    try {
+        bill = await prisma.energyBill.create({ data: billData });
+    } catch (error) {
+        // A concurrent request may win after the pre-check.
+        if (
+            typeof error === 'object' &&
+            error !== null &&
+            'code' in error &&
+            error.code === 'P2002'
+        ) {
+            return NextResponse.json(
+                { success: false, message: duplicateMessage },
+                { status: 409 },
+            );
+        }
+        throw error;
+    }
 
     // Emit upload event
     eventBus.emit(EventType.BILL_UPLOADED, {

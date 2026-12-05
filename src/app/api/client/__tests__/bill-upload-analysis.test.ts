@@ -118,7 +118,8 @@ vi.mock('@/lib/prisma', () => ({
       findFirst: vi.fn(),
     },
     energyBill: {
-      upsert: vi.fn(),
+      findUnique: vi.fn(),
+      create: vi.fn(),
     },
   },
 }));
@@ -177,7 +178,7 @@ describe('POST /api/client/energy-bills/upload — full extract→analyze→pers
     vi.clearAllMocks();
   });
 
-  it('runs the full pipeline and merges analysis + mapping into the upserted bill', async () => {
+  it('runs the full pipeline and merges analysis + mapping into the created bill', async () => {
     // -----------------------------------------------------------------------
     // Arrange
     // -----------------------------------------------------------------------
@@ -202,7 +203,8 @@ describe('POST /api/client/energy-bills/upload — full extract→analyze→pers
       installationNumber: null,
       distributor: null,
     } as any);
-    vi.mocked(prisma.energyBill.upsert).mockResolvedValue({
+    vi.mocked(prisma.energyBill.findUnique).mockResolvedValue(null);
+    vi.mocked(prisma.energyBill.create).mockResolvedValue({
       id: 'bill-1',
       clientId: 'test-client',
       plantId: 'test-plant',
@@ -242,32 +244,32 @@ describe('POST /api/client/energy-bills/upload — full extract→analyze→pers
     expect(mapRawToBillJson).toHaveBeenCalledTimes(1);
     expect(mapRawToBillJson).toHaveBeenCalledWith(mockExtractResult);
 
-    // 4. Bill upserted with merged analysis + mapping data
-    expect(prisma.energyBill.upsert).toHaveBeenCalledTimes(1);
-    const upsertCall = vi.mocked(prisma.energyBill.upsert).mock.calls[0][0];
+    // 4. Bill created with merged analysis + mapping data
+    expect(prisma.energyBill.create).toHaveBeenCalledTimes(1);
+    const createCall = vi.mocked(prisma.energyBill.create).mock.calls[0][0];
 
     // aiAnalysis from analysis (non-null)
-    expect(upsertCall.create.aiAnalysis).toBe(mockAnalyzeResult.aiAnalysis);
+    expect(createCall.data.aiAnalysis).toBe(mockAnalyzeResult.aiAnalysis);
     // aiExplanations from analysis
-    expect(upsertCall.create.aiExplanations).toEqual(mockAnalyzeResult.aiExplanations);
+    expect(createCall.data.aiExplanations).toEqual(mockAnalyzeResult.aiExplanations);
     // aiRecommendations from analysis
-    expect(upsertCall.create.aiRecommendations).toEqual(mockAnalyzeResult.aiRecommendations);
+    expect(createCall.data.aiRecommendations).toEqual(mockAnalyzeResult.aiRecommendations);
     // alerts from analysis
-    expect(upsertCall.create.alerts).toEqual(mockAnalyzeResult.alerts);
+    expect(createCall.data.alerts).toEqual(mockAnalyzeResult.alerts);
     // billScore from analysis
-    expect(upsertCall.create.billScore).toBe(mockAnalyzeResult.billScore);
+    expect(createCall.data.billScore).toBe(mockAnalyzeResult.billScore);
     // estimatedSavings from analysis
-    expect(upsertCall.create.estimatedSavings).toBe(mockAnalyzeResult.estimatedSavings);
+    expect(createCall.data.estimatedSavings).toBe(mockAnalyzeResult.estimatedSavings);
 
     // billingItems from jsonColumns (populated)
-    expect(upsertCall.create.billingItems).toEqual(mockJsonColumns.billingItems);
+    expect(createCall.data.billingItems).toEqual(mockJsonColumns.billingItems);
     // creditSummary from jsonColumns
-    expect(upsertCall.create.creditSummary).toEqual(mockJsonColumns.creditSummary);
+    expect(createCall.data.creditSummary).toEqual(mockJsonColumns.creditSummary);
     // extraCharges from jsonColumns
-    expect(upsertCall.create.extraCharges).toEqual(mockJsonColumns.extraCharges);
+    expect(createCall.data.extraCharges).toEqual(mockJsonColumns.extraCharges);
 
     // status remains 'draft'
-    expect(upsertCall.create.status).toBe('draft');
+    expect(createCall.data.status).toBe('draft');
 
     // 5. BILL_UPLOADED event emitted
     expect(eventBus.emit).toHaveBeenCalledWith(EventType.BILL_UPLOADED, {

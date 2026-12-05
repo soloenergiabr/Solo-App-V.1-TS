@@ -26,6 +26,23 @@ describe('GlowChart', () => {
         expect(screen.getByText('Sem dados no período')).toBeInTheDocument()
     })
 
+    it('labels the period, unit and series for screen readers and sighted users', () => {
+        render(
+            <GlowChart
+                data={[{ label: 'Jun', energy: 3 }]}
+                dataKey="energy"
+                xKey="label"
+                valueLabel="Energia"
+                unitLabel="kWh"
+                periodLabel="Junho de 2026"
+                showLegend
+            />,
+        )
+        expect(screen.getByText('Energia (kWh)')).toBeInTheDocument()
+        expect(screen.getByText('Período: Junho de 2026')).toBeInTheDocument()
+        expect(screen.getByRole('img', { name: /Energia, kWh, período: Junho de 2026/ })).toBeInTheDocument()
+    })
+
     it('uses design tokens, not hardcoded hex, for stroke', () => {
         const { container } = render(
             <GlowChart data={[{ label: 'a', v: 1 }, { label: 'b', v: 2 }]} dataKey="v" xKey="label" />,

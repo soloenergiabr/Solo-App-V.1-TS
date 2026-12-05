@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AppSidebar } from './app-sidebar'
 
@@ -42,6 +42,7 @@ vi.mock('next-themes', () => ({
 
 vi.mock('next/navigation', () => ({
     usePathname: () => '/controle',
+    useSearchParams: () => new URLSearchParams(),
 }))
 
 vi.mock('next/link', () => ({
@@ -73,6 +74,16 @@ describe('AppSidebar', () => {
         render(<AppSidebar />, { wrapper: Wrapper })
 
         expect(screen.getByRole('heading', { name: 'Controle' })).toBeInTheDocument()
+        const energia = screen.getByRole('button', { name: /Energia/ })
+        const consumo = screen.getByRole('button', { name: /Consumo/ })
+        const clube = screen.getByRole('button', { name: /Solo Club/ })
+        const conta = screen.getByRole('button', { name: /Conta e suporte/ })
+        expect(energia).toHaveAttribute('aria-expanded', 'false')
+        fireEvent.click(energia)
+        fireEvent.click(consumo)
+        fireEvent.click(clube)
+        fireEvent.click(conta)
+
         expect(screen.getByRole('heading', { name: 'Energia' })).toBeInTheDocument()
         expect(screen.getByRole('heading', { name: 'Consumo' })).toBeInTheDocument()
         expect(screen.getByRole('heading', { name: 'Solo Club' })).toBeInTheDocument()
@@ -80,7 +91,7 @@ describe('AppSidebar', () => {
 
         expect(screen.getByText('Geração')).toBeInTheDocument()
         expect(screen.getByText('Minhas Usinas')).toBeInTheDocument()
-        expect(screen.getByText('Economia')).toBeInTheDocument()
+        expect(screen.getByText('Contas')).toBeInTheDocument()
         expect(screen.getByText('Rateio')).toBeInTheDocument()
         expect(screen.getByText('Clube Solo')).toBeInTheDocument()
         expect(screen.getByText('Meu Perfil')).toBeInTheDocument()
@@ -88,7 +99,7 @@ describe('AppSidebar', () => {
 
         expect(screen.getByRole('link', { name: /Meu Perfil/ })).toHaveAttribute('href', '/profile')
         expect(screen.getByRole('link', { name: /Suporte/ })).toHaveAttribute('href', '/support')
-        expect(screen.getByRole('link', { name: /Economia/ })).toHaveAttribute('href', '/consumo?tab=economia')
+        expect(screen.getByRole('link', { name: /Contas/ })).toHaveAttribute('href', '/consumo?tab=economia')
         expect(screen.getByRole('link', { name: /Rateio/ })).toHaveAttribute('href', '/consumo?tab=rateio')
         expect(screen.getByRole('link', { name: /Histórico/ })).toHaveAttribute('href', '/consumo?tab=historico')
     })

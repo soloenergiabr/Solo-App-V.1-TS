@@ -131,7 +131,7 @@ export function AddGenerationForm({ onSuccess }: AddGenerationFormProps = {}) {
             <DialogTrigger asChild>
                 <Button variant="outline" size="sm">
                     <Plus className="mr-2 h-4 w-4" />
-                    Adicionar Geração
+                    Registrar geração
                 </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[450px] max-h-[90vh] overflow-y-auto">

@@ -1,5 +1,6 @@
 import { PageLayout, PageHeader } from "@/components/ui/page-layout";
 import { SoloCoinsDashboard } from "@/frontend/club/components";
+import { ClubSectionNav } from "@/frontend/club/club-section-nav";
 
 export default function SoloCoinsPage() {
     return (
@@ -11,6 +12,9 @@ export default function SoloCoinsPage() {
                 />
             }
         >
+            <div className="mb-4">
+                <ClubSectionNav />
+            </div>
             <SoloCoinsDashboard />
         </PageLayout>
     );

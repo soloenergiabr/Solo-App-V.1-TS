@@ -3,7 +3,8 @@ import { NextRequest } from 'next/server';
 
 // -- Mocks --
 const mockFindFirst = vi.fn();
-const mockUpsert = vi.fn();
+const mockFindBill = vi.fn();
+const mockCreateBill = vi.fn();
 const mockUploadObject = vi.fn();
 const mockEventBusEmit = vi.fn();
 
@@ -41,7 +42,8 @@ vi.mock('@/lib/prisma', () => ({
             findFirst: mockFindFirst,
         },
         energyBill: {
-            upsert: mockUpsert,
+            findUnique: mockFindBill,
+            create: mockCreateBill,
         },
     },
 }));
@@ -114,6 +116,7 @@ describe('POST /api/client/energy-bills/upload', () => {
         } as never);
 
         mockFindFirst.mockResolvedValue(mockConsumerUnit);
+        mockFindBill.mockResolvedValue(null);
         mockUploadObject.mockResolvedValue(mockUploadResult);
         mockExtract.mockResolvedValue({
             referenceMonth: 5,
@@ -136,7 +139,7 @@ describe('POST /api/client/energy-bills/upload', () => {
             billScore: 80,
             estimatedSavings: 85,
         });
-        mockUpsert.mockResolvedValue(mockBillResult);
+        mockCreateBill.mockResolvedValue(mockBillResult);
     });
 
     describe('authentication', () => {
@@ -286,12 +289,28 @@ describe('POST /api/client/energy-bills/upload', () => {
 
             await callPOST(formData);
 
-            expect(mockUpsert).toHaveBeenCalledWith(
+            expect(mockCreateBill).toHaveBeenCalledWith(
                 expect.objectContaining({
-                    create: expect.objectContaining({ status: 'draft' }),
-                    update: expect.objectContaining({ status: 'draft' }),
+                    data: expect.objectContaining({ status: 'draft' }),
                 }),
             );
+        });
+
+        it('does not upload or replace a bill when the analyzed month already exists', async () => {
+            mockFindBill.mockResolvedValue({ id: 'existing-bill' });
+
+            const formData = new FormData();
+            formData.append('file', makeFile());
+            formData.append('consumerUnitId', 'unit-1');
+
+            const res = await callPOST(formData);
+            const body = await res.json();
+
+            expect(res.status).toBe(409);
+            expect(body.message).toContain('05/2026');
+            expect(mockCreateBill).not.toHaveBeenCalled();
+            expect(mockUploadObject).not.toHaveBeenCalled();
+            expect(mockEventBusEmit).not.toHaveBeenCalled();
         });
 
         it('returns created bill id and status', async () => {

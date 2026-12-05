@@ -169,8 +169,8 @@ export function PlantWizardScreen() {
                 await api.post('/client/consumer-units', unitPayload);
             }
 
-            toast.success('Sua usina foi cadastrada com sucesso! Ela será analisada por nossa equipe.');
-            router.push('/dashboard');
+            toast.success('Usina cadastrada. Próximo passo: configurar o rateio das unidades.');
+            router.push('/consumo?tab=rateio');
         } catch (err: any) {
             const msg =
                 err?.response?.data?.message ||

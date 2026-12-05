@@ -63,13 +63,13 @@ const vendedorSections: SidebarSection[] = [
         title: 'Energia',
         items: [
             { label: 'Geração', href: '/dashboard', icon: <Home className="size-4" /> },
-            { label: 'Minhas Usinas', href: '/plants/wizard', icon: <Zap className="size-4" /> },
+            { label: 'Minhas Usinas', href: '/plants', icon: <Zap className="size-4" /> },
         ],
     },
     {
         title: 'Consumo',
         items: [
-            { label: 'Economia', href: '/consumo?tab=economia', icon: <DollarSign className="size-4" /> },
+            { label: 'Contas', href: '/consumo?tab=economia', icon: <DollarSign className="size-4" /> },
             { label: 'Rateio', href: '/consumo?tab=rateio', icon: <Percent className="size-4" /> },
             { label: 'Histórico', href: '/consumo?tab=historico', icon: <Gauge className="size-4" /> },
         ],
@@ -135,6 +135,7 @@ export function AppSidebar() {
             onLogout={logout}
             logoSrc={logoSrc}
             variant={isMaster ? 'admin' : 'default'}
+            collapsibleSections={!isMaster}
         />
     )
 }

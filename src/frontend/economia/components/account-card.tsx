@@ -42,6 +42,9 @@ export function AccountCard({ bill, className }: { bill: AccountBill; className?
                     <div className="text-xs text-muted-foreground">
                         {bill.distributor ?? '—'} · {bill.accountNumber ?? '—'}
                     </div>
+                    <div className="mt-1 text-xs font-medium text-muted-foreground">
+                        Referência: {String(bill.referenceMonth).padStart(2, '0')}/{bill.referenceYear}
+                    </div>
                 </div>
                 <span className={cn('text-xs font-medium', TONE[badge.tone])}>{badge.label}</span>
             </div>
@@ -51,9 +54,15 @@ export function AccountCard({ bill, className }: { bill: AccountBill; className?
                 {bill.payerName ? <> · Paga: <span className="text-foreground">{bill.payerName}</span></> : null}
             </div>
 
-            <div className="flex items-baseline justify-between">
-                <span className="font-display text-2xl font-semibold text-foreground">{formatBRL(bill.amountDue)}</span>
-                <span className="text-xs text-success">economia {formatBRL(bill.estimatedSavings)}</span>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+                {bill.amountDue > 0 ? (
+                    <span className="font-display text-2xl font-semibold text-foreground">{formatBRL(bill.amountDue)}</span>
+                ) : (
+                    <span className="text-sm text-muted-foreground">Valor da conta não informado</span>
+                )}
+                {bill.estimatedSavings > 0 && (
+                    <span className="text-xs text-success">economia {formatBRL(bill.estimatedSavings)}</span>
+                )}
             </div>
 
             <div className="flex flex-wrap items-center gap-2">

@@ -130,7 +130,7 @@ export function AnalyzeBillDialog({ onSuccess }: AnalyzeBillDialogProps) {
     return (
         <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogTrigger asChild>
-                <Button variant="default" size="sm" onClick={handleOpen}>
+                <Button variant="outline" size="sm" onClick={handleOpen}>
                     <Upload className="mr-2 h-4 w-4" />
                     Analisar conta (PDF)
                 </Button>

@@ -33,12 +33,13 @@ describe('SoloClubHub', () => {
 
         expect(screen.getByText('Solo Club')).toBeInTheDocument()
         expect(screen.getByText('Suas recompensas, vouchers e Solo Coins em um só lugar')).toBeInTheDocument()
+        expect(screen.getByRole('navigation', { name: 'Navegação do Solo Club' })).toBeInTheDocument()
     })
 
     it('renders Clube Solo as a link to /club', () => {
         render(<SoloClubHub />)
 
-        const link = screen.getByRole('link', { name: /Clube Solo/ })
+        const link = screen.getAllByRole('link', { name: /Clube Solo/ }).find((item) => item.getAttribute('href') === '/club')
         expect(link).toBeInTheDocument()
         expect(link).toHaveAttribute('href', '/club')
     })
@@ -46,7 +47,7 @@ describe('SoloClubHub', () => {
     it('renders Meus Vouchers as a link to /vouchers', () => {
         render(<SoloClubHub />)
 
-        const link = screen.getByRole('link', { name: /Meus Vouchers/ })
+        const link = screen.getAllByRole('link', { name: /Meus Vouchers/ }).find((item) => item.getAttribute('href') === '/vouchers')
         expect(link).toBeInTheDocument()
         expect(link).toHaveAttribute('href', '/vouchers')
     })
@@ -54,7 +55,7 @@ describe('SoloClubHub', () => {
     it('renders Solo Coins as a link to /solo-coins', () => {
         render(<SoloClubHub />)
 
-        const link = screen.getByRole('link', { name: /Solo Coins/ })
+        const link = screen.getAllByRole('link', { name: /Solo Coins/ }).find((item) => item.getAttribute('href') === '/solo-coins')
         expect(link).toBeInTheDocument()
         expect(link).toHaveAttribute('href', '/solo-coins')
     })

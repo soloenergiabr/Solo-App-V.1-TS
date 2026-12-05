@@ -14,8 +14,8 @@ const navCards = [
     },
     {
         title: "Minhas Usinas",
-        description: "Veja e cadastre suas usinas solares.",
-        href: "/plants/wizard",
+        description: "Consulte suas usinas e cadastre uma nova.",
+        href: "/plants",
         icon: <Home className="size-5 text-primary" />,
     },
 ]
