@@ -172,7 +172,12 @@ export class GetDashboardAnalyticsUseCase {
             totalEnergy = allUnits.reduce((sum, unit) => sum + unit.energy, 0);
         }
         const averageEnergy = allUnits.length > 0 ? totalEnergy / allUnits.length : 0;
-        const currentPower = allUnits[allUnits.length - 1]?.power || 0;
+        const latestByInverter = new Map<string, (typeof allUnits)[number]>();
+        allUnits.forEach(unit => {
+            const latest = latestByInverter.get(unit.inverterId);
+            if (!latest || unit.timestamp > latest.timestamp) latestByInverter.set(unit.inverterId, unit);
+        });
+        const currentPower = Array.from(latestByInverter.values()).reduce((sum, unit) => sum + unit.power, 0);
         const totalPower = currentPower;
         // Média das leituras reais (antes era a potência atual dividida pelo nº de pontos).
         const averagePower = allUnits.length > 0
@@ -189,33 +194,40 @@ export class GetDashboardAnalyticsUseCase {
         let timeSeries: Array<{ timestamp: string; energy: number; power: number; inverterCount: number }>;
 
         if (request?.generationUnitType === 'real_time') {
-            // Para real_time: Agregar por minuto (arredondado para 5 minutos) entre todos os inversores
-            const timeSeriesMap = new Map<string, { energy: number; power: number; inverters: Set<string>; timestamp: Date }>();
+            // Para real_time: uma amostra por inversor a cada 5 minutos. Se houver
+            // leituras repetidas no mesmo intervalo, usa a mais recente em vez de
+            // somar valores de potência e energia acumulada.
+            const timeSeriesMap = new Map<string, {
+                inverters: Map<string, { energy: number; power: number; timestamp: Date }>;
+                timestamp: Date;
+            }>();
 
             allUnits.forEach(unit => {
                 const date = new Date(unit.timestamp);
-                // Arredondar para 5 minutos para agregar pontos próximos
-                const minutes = Math.floor(date.getMinutes() / 5) * 5;
-                const roundedDate = new Date(date.getFullYear(), date.getMonth(), date.getDate(), date.getHours(), minutes, 0);
+                const roundedTimestamp = Math.floor(date.getTime() / (5 * 60 * 1000)) * (5 * 60 * 1000);
+                const roundedDate = new Date(roundedTimestamp);
                 const timeKey = roundedDate.toISOString();
 
                 const existing = timeSeriesMap.get(timeKey) || {
-                    energy: 0,
-                    power: 0,
-                    inverters: new Set(),
+                    inverters: new Map(),
                     timestamp: roundedDate
                 };
-                existing.energy += unit.energy;
-                existing.power += unit.power;
-                existing.inverters.add(unit.inverterId);
+                const current = existing.inverters.get(unit.inverterId);
+                if (!current || unit.timestamp > current.timestamp) {
+                    existing.inverters.set(unit.inverterId, {
+                        energy: unit.energy,
+                        power: unit.power,
+                        timestamp: unit.timestamp,
+                    });
+                }
                 timeSeriesMap.set(timeKey, existing);
             });
 
             timeSeries = Array.from(timeSeriesMap.entries())
-                .map(([_, data]) => ({
+                .map(([, data]) => ({
                     timestamp: data.timestamp.toISOString(),
-                    energy: data.energy,
-                    power: data.power,
+                    energy: Array.from(data.inverters.values()).reduce((sum, reading) => sum + reading.energy, 0),
+                    power: Array.from(data.inverters.values()).reduce((sum, reading) => sum + reading.power, 0),
                     inverterCount: data.inverters.size,
                 }))
                 .sort((a, b) => a.timestamp.localeCompare(b.timestamp));

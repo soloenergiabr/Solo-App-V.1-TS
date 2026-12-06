@@ -70,19 +70,19 @@ export function PeriodTabs({
             >
                 <TabsList className="grid w-full grid-cols-5">
                     <TabsTrigger value="real_time" className="text-xs">
-                        Tempo Real
+                        Hoje
                     </TabsTrigger>
-                    <TabsTrigger value="day" className="text-xs">
-                        Diário
+                    <TabsTrigger value="day" title="Geração diária no mês selecionado" className="text-xs">
+                        Dias
                     </TabsTrigger>
-                    <TabsTrigger value="week" className="text-xs">
-                        Semanal
+                    <TabsTrigger value="week" title="Comparação entre os sete dias da semana" className="text-xs">
+                        Semana
                     </TabsTrigger>
-                    <TabsTrigger value="month" className="text-xs">
-                        Mensal
+                    <TabsTrigger value="month" title="Comparação entre os meses do ano" className="text-xs">
+                        Mês
                     </TabsTrigger>
-                    <TabsTrigger value="year" className="text-xs">
-                        Anual
+                    <TabsTrigger value="year" title="Histórico por ano" className="text-xs">
+                        Histórico
                     </TabsTrigger>
                 </TabsList>
             </Tabs>

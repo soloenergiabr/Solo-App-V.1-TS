@@ -39,8 +39,24 @@ describe('GlowChart', () => {
             />,
         )
         expect(screen.getByText('Energia (kWh)')).toBeInTheDocument()
-        expect(screen.getByText('Período: Junho de 2026')).toBeInTheDocument()
+        expect(screen.getByText('Junho de 2026')).toBeInTheDocument()
         expect(screen.getByRole('img', { name: /Energia, kWh, período: Junho de 2026/ })).toBeInTheDocument()
+    })
+
+    it('renders an explicit power curve mode for dense intraday readings', () => {
+        render(
+            <GlowChart
+                data={[{ label: '08:00', power: 0.8 }, { label: '08:15', power: 1.2 }]}
+                dataKey="power"
+                xKey="label"
+                mode="line"
+                valueLabel="Potência"
+                unitLabel="kW"
+            />,
+        )
+
+        expect(screen.getByTestId('glow-chart')).toHaveAttribute('data-chart-mode', 'line')
+        expect(screen.getByRole('img', { name: /Curva de Potência, kW.*2 pontos/ })).toBeInTheDocument()
     })
 
     it('uses design tokens, not hardcoded hex, for stroke', () => {

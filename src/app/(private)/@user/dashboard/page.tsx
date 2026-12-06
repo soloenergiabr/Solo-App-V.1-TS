@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { AlertCircle, Filter, Zap, Activity, TrendingUp, Database } from "lucide-react";
 import { PageHeader, PageLayout } from '@/components/ui/page-layout';
 import { EfficiencyGauge } from '@/frontend/generation/components/dashboard/efficiency-gauge';
+import { EnergyFlowDiagram } from '@/frontend/generation/components/dashboard/energy-flow-diagram';
 import { ExportMenu, downloadCsv } from '@/frontend/lib/export';
 import { format } from 'date-fns';
 import {
@@ -20,12 +21,10 @@ import {
     LiveBadge,
     StatusRing,
     formatKwh,
+    formatKw,
     formatPercent,
     type TelemetryStatus,
 } from '@/frontend/telemetry-kit';
-
-const formatW = (value: number) =>
-    `${new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 }).format(value)} W`;
 
 // Derive a telemetry status for each inverter from the data we already have:
 // no readings → unknown; readings but no power → atenção; otherwise ok.
@@ -78,7 +77,6 @@ function GenerationDashboardPage() {
 
     const periodType: PeriodType = filters.generationUnitType ?? 'real_time';
     const isRealTime = periodType === 'real_time';
-    const isWeek = periodType === 'week';
     const hasPeriodMetrics = analytics
         ? isRealTime
             ? [analytics.overview.totalPower, analytics.overview.totalEnergy, analytics.overview.peakPower, analytics.overview.activeInverters].some((value) => value > 0)
@@ -88,7 +86,14 @@ function GenerationDashboardPage() {
     const chartData = (analytics?.timeSeries ?? []).map((point) => ({
         label: chartLabel(point.timestamp, periodType),
         energia: point.energy,
+        potencia: point.power,
     }));
+    const latestReading = analytics?.timeSeries.length
+        ? analytics.timeSeries[analytics.timeSeries.length - 1]
+        : undefined;
+    const latestReadingTime = latestReading
+        ? new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(new Date(latestReading.timestamp))
+        : null;
 
     // CSV com a mesma série do gráfico (filtrada pelos inversores escolhidos).
     const exportCsv = () => {
@@ -98,7 +103,7 @@ function GenerationDashboardPage() {
             ? analytics.byInverter.map((inv) => inv.inverterName).join(', ')
             : null;
         const columns = [isRealTime ? 'Data e hora' : 'Data', 'Energia (kWh)'];
-        if (isRealTime) columns.push('Potência (W)');
+        if (isRealTime) columns.push('Potência (kW)');
         if (inverters) columns.push('Inversores');
         const rows = analytics.timeSeries.map((point) => {
             const row: (string | number)[] = [format(new Date(point.timestamp), dateFormat), point.energy];
@@ -179,7 +184,7 @@ function GenerationDashboardPage() {
                                         {analytics.overview.totalPower > 0 && (
                                         <MetricTile
                                             label="POTÊNCIA ATUAL"
-                                            value={formatW(analytics.overview.totalPower)}
+                                            value={formatKw(analytics.overview.totalPower)}
                                             sublabel="Quanto os painéis produzem neste momento"
                                             icon={<Activity className="size-4 text-primary" />}
                                             size="metric"
@@ -197,7 +202,7 @@ function GenerationDashboardPage() {
                                         {analytics.overview.peakPower > 0 && (
                                         <MetricTile
                                             label="PICO DE POTÊNCIA"
-                                            value={formatW(analytics.overview.peakPower)}
+                                            value={formatKw(analytics.overview.peakPower)}
                                             sublabel="Maior potência registrada no período"
                                             icon={<TrendingUp className="size-4 text-primary" />}
                                         />
@@ -228,7 +233,7 @@ function GenerationDashboardPage() {
                                         {analytics.overview.averagePower > 0 && (
                                         <MetricTile
                                             label="POTÊNCIA MÉDIA"
-                                            value={formatW(analytics.overview.averagePower)}
+                                            value={formatKw(analytics.overview.averagePower)}
                                             sublabel="Média das leituras do período"
                                             icon={<Activity className="size-4 text-primary" />}
                                         />
@@ -236,7 +241,7 @@ function GenerationDashboardPage() {
                                         {analytics.overview.peakPower > 0 && (
                                         <MetricTile
                                             label="PICO DE POTÊNCIA"
-                                            value={formatW(analytics.overview.peakPower)}
+                                            value={formatKw(analytics.overview.peakPower)}
                                             sublabel="Maior potência registrada no período"
                                             icon={<TrendingUp className="size-4 text-primary" />}
                                         />
@@ -271,6 +276,13 @@ function GenerationDashboardPage() {
                                 </div>
                             )}
 
+                            {isRealTime && (
+                                <EnergyFlowDiagram
+                                    powerKw={analytics.overview.totalPower}
+                                    lastUpdated={latestReading?.timestamp}
+                                />
+                            )}
+
                             {/* Tabs de Período */}
                             <PeriodTabs
                                 filters={filters}
@@ -300,24 +312,27 @@ function GenerationDashboardPage() {
                             <div className="space-y-2">
                                 <div className="flex items-center justify-between">
                                     <h2 className="font-display text-lg font-semibold text-foreground">
-                                        {isRealTime ? 'Geração em Tempo Real' : 'Geração de Energia'}
+                                        {isRealTime ? 'Potência ao longo do dia' : periodType === 'week' ? 'Comparativo diário' : 'Geração de energia'}
                                     </h2>
                                     {isRealTime && <LiveBadge />}
                                 </div>
                                 <p className="text-sm text-muted-foreground" data-testid="period-summary">
-                                    {periodSummary(periodType, analytics)}
+                                    {isRealTime
+                                        ? `${chartData.length} pontos em janelas de 5 min${latestReadingTime ? ` · última às ${latestReadingTime}` : ''}. Sincronização automática a cada 15 min com o painel aberto; sem interpolar lacunas.`
+                                        : periodSummary(periodType, analytics)}
                                 </p>
                                 <GlowChart
-                                    bars={isWeek}
+                                    mode={isRealTime ? 'line' : 'bar'}
+                                    bars={!isRealTime}
                                     data={chartData}
-                                    dataKey="energia"
+                                    dataKey={isRealTime ? 'potencia' : 'energia'}
                                     xKey="label"
-                                    valueLabel="Energia"
-                                    unitLabel="kWh"
+                                    valueLabel={isRealTime ? 'Potência' : 'Energia'}
+                                    unitLabel={isRealTime ? 'kW' : 'kWh'}
                                     periodLabel={getCurrentPeriodLabel()}
                                     showLegend
                                     valueFormatter={(value) =>
-                                        `${new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 }).format(value)} kWh`
+                                        isRealTime ? formatKw(value) : formatKwh(value)
                                     }
                                 />
                             </div>

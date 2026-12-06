@@ -56,7 +56,7 @@ export function TimeSeriesChart({ analytics }: TimeSeriesChartProps) {
                                 yAxisId="right"
                                 orientation="right"
                                 className="text-xs"
-                                label={{ value: 'Potência (W)', angle: 90, position: 'insideRight' }}
+                                label={{ value: 'Potência (kW)', angle: 90, position: 'insideRight' }}
                             />
                             <Tooltip
                                 contentStyle={{
@@ -66,7 +66,7 @@ export function TimeSeriesChart({ analytics }: TimeSeriesChartProps) {
                                 }}
                                 formatter={(value: number, name: string) => {
                                     const fmt = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
-                                    const suffix = name.includes('Energia') ? 'kWh' : 'W';
+                                    const suffix = name.includes('Energia') ? 'kWh' : 'kW';
                                     return [`${fmt.format(value)} ${suffix}`, name];
                                 }}
                             />
@@ -86,7 +86,7 @@ export function TimeSeriesChart({ analytics }: TimeSeriesChartProps) {
                                 dataKey="potencia"
                                 stroke="var(--chart-2)"
                                 strokeWidth={2}
-                                name="Potência (W)"
+                                name="Potência (kW)"
                                 dot={{ fill: 'var(--chart-2)' }}
                             />
                         </LineChart>

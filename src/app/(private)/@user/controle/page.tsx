@@ -8,13 +8,12 @@ import { LifetimeStrip } from '@/frontend/controle/components/lifetime-strip';
 import { PageHeader, PageLayout } from '@/components/ui/page-layout';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
-import { AlertCircle, Zap } from 'lucide-react';
+import { Activity, AlertCircle, Zap } from 'lucide-react';
 import Link from 'next/link';
 import {
     PaybackGauge,
     MetricTile,
     StatusRing,
-    GlowChart,
     LiveBadge,
     formatBRL,
     formatKwh,
@@ -152,13 +151,10 @@ function ControlePage() {
                                             </p>
                                         </div>
                                     </div>
-                                    <GlowChart
-                                        data={[{ t: '1', kw: overview.liveGenerationKw }]}
-                                        dataKey="kw"
-                                        xKey="t"
-                                        height={80}
-                                        className="w-32"
-                                    />
+                                    <div className="flex w-32 items-center justify-center gap-2 rounded-xl border border-border bg-muted/30 px-3 py-4">
+                                        <Activity className="size-4 text-primary motion-safe:animate-pulse" aria-hidden="true" />
+                                        <span className="text-xs font-medium text-muted-foreground">Leitura atual</span>
+                                    </div>
                                 </div>
                             </Link>
 

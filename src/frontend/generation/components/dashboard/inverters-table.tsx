@@ -55,7 +55,7 @@ export function InvertersTable({ analytics }: InvertersTableProps) {
                                 <TableHead className="hidden sm:table-cell text-right">
                                     <div className="flex items-center justify-end gap-1">
                                         <Activity className="h-3 w-3" />
-                                        Potência Média
+                                                Potência Média (kW)
                                     </div>
                                 </TableHead>
                                 <TableHead className="text-right">
@@ -95,10 +95,10 @@ export function InvertersTable({ analytics }: InvertersTableProps) {
                                             {formatNumber(inverter.totalEnergy)} kWh
                                         </TableCell>
                                         <TableCell className="hidden sm:table-cell text-right">
-                                            {formatNumber(inverter.averagePower)} W
+                                                {formatNumber(inverter.averagePower)} kW
                                         </TableCell>
                                         <TableCell className="text-right font-medium text-foreground">
-                                            {formatNumber(inverter.peakPower)} W
+                                                {formatNumber(inverter.peakPower)} kW
                                         </TableCell>
                                         <TableCell className="hidden sm:table-cell text-right text-muted-foreground">
                                             {inverter.dataPoints}

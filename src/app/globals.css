@@ -272,6 +272,136 @@
   }
 }
 
+/* Animated, non-quantitative energy-flow illustration used on the generation dashboard. */
+.energy-flow-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.energy-flow-line {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.energy-flow-line-active {
+  stroke: var(--primary);
+  stroke-dasharray: 4 9;
+  animation: energy-flow-dash 1.7s linear infinite;
+}
+
+.energy-flow-line-illustrative {
+  stroke: var(--muted-foreground);
+  opacity: 0.48;
+}
+
+.energy-flow-line-delayed {
+  animation-delay: -0.85s;
+}
+
+.energy-flow-grid {
+  position: relative;
+  display: grid;
+  min-height: 220px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.energy-flow-node {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--card);
+  padding: 1rem;
+  box-shadow: var(--shadow-surface);
+  transition: border-color 180ms ease, transform 180ms ease, background-color 180ms ease;
+}
+
+.energy-flow-node-active {
+  border-color: color-mix(in srgb, var(--primary) 42%, var(--border));
+  background: color-mix(in srgb, var(--primary) 7%, var(--card));
+}
+
+.energy-flow-node-emphasis {
+  border-color: color-mix(in srgb, var(--primary) 56%, var(--border));
+}
+
+.energy-flow-node-compact {
+  padding: 0.65rem 0.8rem;
+}
+
+.energy-flow-branches {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1rem;
+}
+
+.energy-flow-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+}
+
+.energy-flow-mobile-arrow {
+  display: none;
+  justify-content: center;
+  color: var(--primary);
+}
+
+@keyframes energy-flow-dash {
+  to {
+    stroke-dashoffset: -26;
+  }
+}
+
+@media (max-width: 767px) {
+  .energy-flow-lines {
+    display: none;
+  }
+
+  .energy-flow-grid {
+    min-height: auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+
+  .energy-flow-branches {
+    gap: 0.75rem;
+    padding-left: 1.5rem;
+    border-left: 1px dashed var(--border);
+  }
+
+  .energy-flow-mobile-arrow {
+    display: flex;
+    height: 1rem;
+  }
+
+  .energy-flow-mobile-arrow-active {
+    animation: energy-flow-down 1.7s ease-in-out infinite;
+  }
+
+  @keyframes energy-flow-down {
+    0%, 100% { transform: translateY(-2px); opacity: 0.45; }
+    50% { transform: translateY(3px); opacity: 1; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .energy-flow-line-active,
+  .energy-flow-mobile-arrow {
+    animation: none;
+  }
+}
+
 /* PDF = imprimir do navegador: só o conteúdo da página, fundo claro e cards inteiros. */
 @media print {
   :root,

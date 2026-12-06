@@ -6,6 +6,9 @@ import {
     AreaChart,
     Bar,
     BarChart,
+    CartesianGrid,
+    Line,
+    LineChart,
     ResponsiveContainer,
     Tooltip,
     XAxis,
@@ -14,6 +17,7 @@ import {
 import { cn } from "@/lib/utils"
 
 type Row = Record<string, string | number>
+type ChartMode = "line" | "area" | "bar"
 
 export function GlowChart({
     data,
@@ -27,6 +31,7 @@ export function GlowChart({
     periodLabel,
     unitLabel,
     showLegend = false,
+    mode,
 }: {
     data: Row[]
     dataKey: string
@@ -40,8 +45,11 @@ export function GlowChart({
     showLegend?: boolean
     /** Barras em vez de área (poucos pontos discretos, ex.: 7 dias da semana). */
     bars?: boolean
+    /** Escolha explícita do desenho para cada métrica e período. */
+    mode?: ChartMode
 }) {
     const gradientId = useId()
+    const chartMode = mode ?? (bars ? "bar" : "area")
 
     if (data.length === 0) {
         return (
@@ -58,7 +66,7 @@ export function GlowChart({
         )
     }
 
-    // Eixos, gradiente e tooltip iguais nos dois tipos (array: o Recharts lê os filhos diretos).
+    // Os mesmos eixos e tooltip são compartilhados; cada período escolhe sua forma.
     const common = [
         <defs key="defs">
             <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
@@ -66,18 +74,39 @@ export function GlowChart({
                 <stop offset="100%" stopColor="var(--chart-2)" stopOpacity={0.05} />
             </linearGradient>
         </defs>,
-        <XAxis key="x" dataKey={xKey} stroke="var(--muted-foreground)" fontSize={12} tickLine={false} axisLine={false} />,
-        <YAxis key="y" stroke="var(--muted-foreground)" fontSize={12} tickLine={false} axisLine={false} width={36} />,
+        <CartesianGrid key="grid" vertical={false} stroke="var(--border)" strokeDasharray="4 6" />,
+        <XAxis
+            key="x"
+            dataKey={xKey}
+            stroke="var(--muted-foreground)"
+            fontSize={11}
+            tickLine={false}
+            axisLine={false}
+            tickMargin={10}
+            interval="preserveStartEnd"
+        />,
+        <YAxis
+            key="y"
+            stroke="var(--muted-foreground)"
+            fontSize={11}
+            tickLine={false}
+            axisLine={false}
+            width={42}
+            tickFormatter={(value: number) => new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 }).format(value)}
+        />,
         <Tooltip
             key="tooltip"
+            cursor={{ fill: "var(--muted)", fillOpacity: 0.28 }}
             contentStyle={{
-                background: "var(--card)",
+                background: "var(--popover)",
                 border: "1px solid var(--border)",
                 borderRadius: "0.75rem",
-                color: "var(--foreground)",
+                color: "var(--popover-foreground)",
+                boxShadow: "var(--shadow-popover)",
             }}
-            formatter={(value: number) => [
-                valueFormatter ? valueFormatter(value) : value,
+            labelStyle={{ color: "var(--foreground)", fontWeight: 600, marginBottom: 4 }}
+            formatter={(value: number | string) => [
+                valueFormatter && typeof value === "number" ? valueFormatter(value) : value,
                 valueLabel ?? dataKey,
             ]}
         />,
@@ -87,37 +116,54 @@ export function GlowChart({
         <div
             data-slot="glow-chart"
             data-testid="glow-chart"
+            data-chart-mode={chartMode}
             role="img"
-            aria-label={`${valueLabel ?? dataKey}${unitLabel ? `, ${unitLabel}` : ""}${periodLabel ? `, período: ${periodLabel}` : ""}`}
-            className={cn("flex min-w-0 flex-col rounded-2xl border bg-card p-2", className)}
+            aria-label={`${chartMode === "line" ? "Curva" : chartMode === "bar" ? "Comparativo em barras" : "Série"} de ${valueLabel ?? dataKey}${unitLabel ? `, ${unitLabel}` : ""}${periodLabel ? `, período: ${periodLabel}` : ""}; ${data.length} pontos`}
+            className={cn("flex min-w-0 flex-col rounded-2xl border border-border/80 bg-card p-2 shadow-surface sm:p-3", className)}
             style={{ height }}
         >
             {(showLegend || periodLabel) && (
-                <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-2 pb-1 text-xs text-muted-foreground">
+                <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-2 pb-2 text-xs text-muted-foreground">
                     {showLegend && (
                         <span className="inline-flex items-center gap-2">
-                            <span className="size-2 rounded-full bg-chart-1" aria-hidden="true" />
+                            <span className={cn("h-0.5 w-4 rounded-full bg-chart-1", chartMode === "bar" && "h-2 w-2 rounded-sm")} aria-hidden="true" />
                             {valueLabel ?? dataKey}{unitLabel ? ` (${unitLabel})` : ""}
                         </span>
                     )}
-                    {periodLabel && <span>Período: {periodLabel}</span>}
+                    <span className="inline-flex items-center gap-3">
+                        {chartMode === "line" && <span>{data.length} pontos</span>}
+                        {periodLabel && <span>{periodLabel}</span>}
+                    </span>
                 </div>
             )}
             <div className="min-h-0 min-w-0 flex-1">
                 <ResponsiveContainer width="100%" height="100%">
-                    {bars ? (
-                        <BarChart data={data} margin={{ left: 0, right: 8, bottom: 4 }}>
+                    {chartMode === "bar" ? (
+                        <BarChart data={data} margin={{ top: 4, left: 0, right: 8, bottom: 4 }} barCategoryGap="28%">
                             {common}
-                            <Bar dataKey={dataKey} fill={`url(#${gradientId})`} stroke="var(--chart-1)" radius={[6, 6, 0, 0]} />
+                            <Bar dataKey={dataKey} fill="var(--chart-1)" radius={[6, 6, 2, 2]} maxBarSize={36} />
                         </BarChart>
+                    ) : chartMode === "line" ? (
+                        <LineChart data={data} margin={{ top: 8, left: 0, right: 8, bottom: 4 }}>
+                            {common}
+                            <Line
+                                type="linear"
+                                dataKey={dataKey}
+                                stroke="var(--chart-1)"
+                                strokeWidth={2.5}
+                                dot={data.length <= 28 ? { r: 2.5, fill: "var(--chart-1)", stroke: "var(--card)", strokeWidth: 1.5 } : false}
+                                activeDot={{ r: 5, fill: "var(--chart-1)", stroke: "var(--background)", strokeWidth: 2 }}
+                                connectNulls={false}
+                            />
+                        </LineChart>
                     ) : (
-                        <AreaChart data={data} margin={{ left: 0, right: 8, bottom: 4 }}>
+                        <AreaChart data={data} margin={{ top: 4, left: 0, right: 8, bottom: 4 }}>
                             {common}
                             <Area
                                 type="monotone"
                                 dataKey={dataKey}
                                 stroke="var(--chart-1)"
-                                strokeWidth={2}
+                                strokeWidth={2.5}
                                 fill={`url(#${gradientId})`}
                             />
                         </AreaChart>

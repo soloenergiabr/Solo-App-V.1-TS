@@ -25,7 +25,7 @@ export function OverviewCards({ analytics, isRealTime = false }: OverviewCardsPr
         // Cards para Tempo Real (foco em potência)
         {
             title: "Potência Atual",
-            value: `${formatNumber(overview.totalPower)} W`,
+            value: `${formatNumber(overview.totalPower)} kW`,
             icon: Activity,
             description: "Potência em tempo real",
             change: comparison?.percentageChange?.power,
@@ -43,7 +43,7 @@ export function OverviewCards({ analytics, isRealTime = false }: OverviewCardsPr
         },
         {
             title: "Pico de Potência",
-            value: `${formatNumber(overview.peakPower)} W`,
+            value: `${formatNumber(overview.peakPower)} kW`,
             icon: TrendingUp,
             description: overview.peakPowerTimestamp 
                 ? `Às ${new Date(overview.peakPowerTimestamp).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
@@ -72,7 +72,7 @@ export function OverviewCards({ analytics, isRealTime = false }: OverviewCardsPr
         },
         {
             title: "Potência Média",
-            value: `${formatNumber(overview.averagePower)} W`,
+            value: `${formatNumber(overview.averagePower)} kW`,
             icon: Activity,
             description: "Média do período",
             change: comparison?.percentageChange?.power,
@@ -81,7 +81,7 @@ export function OverviewCards({ analytics, isRealTime = false }: OverviewCardsPr
         },
         {
             title: "Pico de Potência",
-            value: `${formatNumber(overview.peakPower)} W`,
+            value: `${formatNumber(overview.peakPower)} kW`,
             icon: TrendingUp,
             description: overview.peakPowerTimestamp 
                 ? `Em ${new Date(overview.peakPowerTimestamp).toLocaleDateString('pt-BR')}`

@@ -111,9 +111,9 @@ export function InvertersComparisonChart({ analytics }: InvertersComparisonChart
                     <section className="border-t border-border pt-5" aria-labelledby="inverter-power-title">
                         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                             <h3 id="inverter-power-title" className="text-sm font-semibold text-foreground">Potência registrada</h3>
-                            <span className="text-xs text-muted-foreground">Watts (W)</span>
+                            <span className="text-xs text-muted-foreground">Quilowatts (kW)</span>
                         </div>
-                        <div role="img" aria-label={`Comparação de potência de pico e média em watts por inversor. ${chartData.map((item) => `${item.name}: pico ${numberFormat.format(item.potenciaPico)} W, média ${numberFormat.format(item.potenciaMedia)} W`).join('; ')}`}>
+                        <div role="img" aria-label={`Comparação de potência de pico e média em quilowatts por inversor. ${chartData.map((item) => `${item.name}: pico ${numberFormat.format(item.potenciaPico)} kW, média ${numberFormat.format(item.potenciaMedia)} kW`).join('; ')}`}>
                             <ResponsiveContainer width="100%" height={chartHeight}>
                                 <BarChart data={chartData} layout="vertical" margin={{ top: 2, right: 18, bottom: 2, left: 0 }} barGap={4}>
                                     <CartesianGrid horizontal={false} stroke="var(--border)" strokeDasharray="3 5" />
@@ -123,7 +123,7 @@ export function InvertersComparisonChart({ analytics }: InvertersComparisonChart
                                         tickLine={false}
                                         axisLine={{ stroke: 'var(--border)' }}
                                         tickFormatter={(value: number) => numberFormat.format(value)}
-                                        label={{ value: 'Potência (W)', position: 'insideBottomRight', offset: -2, fill: 'var(--muted-foreground)', fontSize: 11 }}
+                                        label={{ value: 'Potência (kW)', position: 'insideBottomRight', offset: -2, fill: 'var(--muted-foreground)', fontSize: 11 }}
                                     />
                                     <YAxis
                                         type="category"
@@ -137,7 +137,7 @@ export function InvertersComparisonChart({ analytics }: InvertersComparisonChart
                                         cursor={{ fill: 'var(--muted)', fillOpacity: 0.55 }}
                                         contentStyle={{ backgroundColor: 'var(--popover)', border: '1px solid var(--border)', borderRadius: '10px', color: 'var(--popover-foreground)', boxShadow: 'var(--shadow-popover)' }}
                                         labelStyle={{ color: 'var(--foreground)', fontWeight: 600, marginBottom: 4 }}
-                                        formatter={(value: number, name: string) => [`${numberFormat.format(value)} W`, name]}
+                                        formatter={(value: number, name: string) => [`${numberFormat.format(value)} kW`, name]}
                                     />
                                     <Bar dataKey="potenciaPico" name="Pico" fill="var(--chart-2)" radius={[0, 5, 5, 0]} barSize={15} />
                                     <Bar dataKey="potenciaMedia" name="Média" fill="var(--chart-3)" radius={[0, 5, 5, 0]} barSize={15} />
@@ -145,8 +145,8 @@ export function InvertersComparisonChart({ analytics }: InvertersComparisonChart
                             </ResponsiveContainer>
                         </div>
                         <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2 pl-[100px] text-xs text-muted-foreground" aria-label="Legenda de potência">
-                            <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm bg-chart-2" aria-hidden="true" /> Pico (W)</span>
-                            <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm bg-chart-3" aria-hidden="true" /> Média (W)</span>
+                            <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm bg-chart-2" aria-hidden="true" /> Pico (kW)</span>
+                            <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm bg-chart-3" aria-hidden="true" /> Média (kW)</span>
                         </div>
                     </section>
                 </div>

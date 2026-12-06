@@ -20,7 +20,7 @@ export function CompactMetrics({ analytics, isRealTime = false }: CompactMetrics
         {
             label: "Potência Atual",
             value: formatNumber(overview.totalPower),
-            unit: "W",
+            unit: "kW",
             icon: Activity,
             gradient: "from-blue-500/10 via-blue-500/5 to-background",
             borderColor: "border-blue-500/20",
@@ -40,7 +40,7 @@ export function CompactMetrics({ analytics, isRealTime = false }: CompactMetrics
         {
             label: "Pico de Potência",
             value: formatNumber(overview.peakPower),
-            unit: "W",
+            unit: "kW",
             icon: TrendingUp,
             gradient: "from-green-500/10 via-green-500/5 to-background",
             borderColor: "border-green-500/20",
@@ -71,7 +71,7 @@ export function CompactMetrics({ analytics, isRealTime = false }: CompactMetrics
         {
             label: "Potência Média",
             value: formatNumber(overview.averagePower),
-            unit: "W",
+            unit: "kW",
             icon: Activity,
             gradient: "from-blue-500/10 via-blue-500/5 to-background",
             borderColor: "border-blue-500/20",
@@ -81,7 +81,7 @@ export function CompactMetrics({ analytics, isRealTime = false }: CompactMetrics
         {
             label: "Pico de Potência",
             value: formatNumber(overview.peakPower),
-            unit: "W",
+            unit: "kW",
             icon: TrendingUp,
             gradient: "from-green-500/10 via-green-500/5 to-background",
             borderColor: "border-green-500/20",

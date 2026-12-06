@@ -9,7 +9,7 @@ vi.mock('@/frontend/auth/hooks/useAuthenticatedApi', () => ({
   useAuthenticatedApi: () => ({ get, post, isAuthenticated: true }),
 }))
 
-import { buildWeekSeries, chartLabel, getWeekRange, useGenerationDashboard } from './use-generation-dashboard'
+import { buildWeekSeries, chartLabel, GENERATION_AUTO_SYNC_INTERVAL_MS, getWeekRange, useGenerationDashboard } from './use-generation-dashboard'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import React from 'react'
 
@@ -17,6 +17,10 @@ const wrapper = ({ children }: { children: React.ReactNode }) =>
   React.createElement(QueryClientProvider, { client: new QueryClient() }, children)
 
 describe('useGenerationDashboard', () => {
+  it('uses a provider-safe quarter-hour cadence for live syncs', () => {
+    expect(GENERATION_AUTO_SYNC_INTERVAL_MS).toBe(15 * 60 * 1000)
+  })
+
   beforeEach(() => {
     post.mockReset()
     get.mockReset()

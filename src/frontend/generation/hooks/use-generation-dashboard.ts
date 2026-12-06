@@ -83,6 +83,8 @@ export interface DashboardAnalytics {
 }
 
 type TimeSeriesPoint = DashboardAnalytics['timeSeries'][number];
+export const GENERATION_AUTO_SYNC_INTERVAL_MS = 15 * 60 * 1000;
+const DASHBOARD_REFETCH_INTERVAL_MS = 60 * 1000;
 
 /** Semana de segunda a domingo que contém `date`. */
 export function getWeekRange(date: Date) {
@@ -221,7 +223,7 @@ export function useGenerationDashboard({ clientId }: { clientId?: string }) {
         queryKey,
         queryFn: fetchDashboardAnalytics,
         enabled: api.isAuthenticated,
-        refetchInterval: filters.generationUnitType === 'real_time' ? 5000 : false,
+        refetchInterval: filters.generationUnitType === 'real_time' ? DASHBOARD_REFETCH_INTERVAL_MS : false,
         staleTime: filters.generationUnitType === 'real_time' ? 0 : 1000 * 60, // 0 for real_time, 1 min otherwise
     });
 
@@ -230,8 +232,13 @@ export function useGenerationDashboard({ clientId }: { clientId?: string }) {
 
     // Sync on mount (once) — guard prevents the 5s poll from re-triggering sync
     const syncedRef = useRef(false)
+    const wasRealTimeRef = useRef(false)
     useEffect(() => {
-        if (!isAuthenticated || syncedRef.current) return
+        if (!isAuthenticated) return
+        const isRealTime = filters.generationUnitType === 'real_time'
+        const shouldSync = !syncedRef.current || (isRealTime && !wasRealTimeRef.current)
+        wasRealTimeRef.current = isRealTime
+        if (!shouldSync) return
         syncedRef.current = true
         apiRef.current.post(syncUrl)
             .then((res) => {
@@ -250,7 +257,39 @@ export function useGenerationDashboard({ clientId }: { clientId?: string }) {
             })
             .catch((err) => console.error('[geracao] sync on mount failed', err))
             .finally(() => { refetch() })
-    }, [isAuthenticated, refetch, syncUrl])
+    }, [isAuthenticated, filters.generationUnitType, refetch, syncUrl])
+
+    // Keep the day's power curve receiving real provider readings while the
+    // dashboard stays open. Hoymiles has a server-side 15-minute guard; this
+    // cadence respects it and does not manufacture intermediate points.
+    useEffect(() => {
+        if (!isAuthenticated || filters.generationUnitType !== 'real_time') return
+
+        let active = true
+        const interval = window.setInterval(async () => {
+            if (document.visibilityState !== 'visible') return
+
+            try {
+                const response = await apiRef.current.post(syncUrl)
+                const errors = response.data?.data?.errors ?? []
+                if (!response.data?.success || errors.length > 0) {
+                    if (active) setSyncError(response.data?.message || `${errors.length} inversor(es) falharam na sincronização.`)
+                } else if (active) {
+                    setSyncError(null)
+                }
+            } catch (syncFailure) {
+                console.error('[geracao] scheduled sync failed', syncFailure)
+                if (active) setSyncError('Falha ao atualizar as leituras do inversor.')
+            } finally {
+                if (active) await refetch()
+            }
+        }, GENERATION_AUTO_SYNC_INTERVAL_MS)
+
+        return () => {
+            active = false
+            window.clearInterval(interval)
+        }
+    }, [isAuthenticated, filters.generationUnitType, refetch, syncUrl])
 
     // Manual refresh also triggers a fresh sync
     const refetchWithSync = useCallback(async () => {
