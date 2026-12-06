@@ -1,4 +1,4 @@
-export const ADMIN_INVERTER_PROVIDERS = ['solis', 'solplanet'] as const
+export const ADMIN_INVERTER_PROVIDERS = ['solis', 'solplanet', 'solarman'] as const
 
 export type AdminInverterProviderType = typeof ADMIN_INVERTER_PROVIDERS[number]
 

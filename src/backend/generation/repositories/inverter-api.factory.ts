@@ -7,6 +7,7 @@ import { SolplanetProInverterApiRepository } from "./implementations/solplanet-p
 import { HoymilesInverterApiRepository } from "./implementations/hoymiles.inverter-api.repository"
 import { DeyeInverterApiRepository } from "./implementations/deye.inverter-api.repository"
 import { AuxsolInverterApiRepository } from "./implementations/auxsol.inverter-api.repository"
+import { SolarmanInverterApiRepository } from "./implementations/solarman.inverter-api.repository"
 export class InverterApiFactory {
     static create(inverter: InverterModel): InverterApiRepository {
         switch (inverter.provider) {
@@ -22,6 +23,8 @@ export class InverterApiFactory {
                 return new HoymilesInverterApiRepository(inverter)
             case 'auxsol':
                 return new AuxsolInverterApiRepository(inverter)
+            case 'solarman':
+                return new SolarmanInverterApiRepository(inverter)
             default:
                 throw new Error('Provider not found')
         }

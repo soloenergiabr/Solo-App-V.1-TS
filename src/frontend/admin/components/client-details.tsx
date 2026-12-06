@@ -636,6 +636,7 @@ function AddInverterDialog({ plant, mutations }: { plant: AdminPlant; mutations:
         { value: 'deye', label: 'Deye' },
         { value: 'hoymiles', label: 'Hoymiles' },
         { value: 'auxsol', label: 'Auxsol' },
+        { value: 'solarman', label: 'Solarman (Deye, Sofar e outros)' },
         { value: 'other', label: 'Outro' },
     ];
 

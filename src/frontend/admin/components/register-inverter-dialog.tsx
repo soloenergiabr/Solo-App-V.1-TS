@@ -170,6 +170,7 @@ export function RegisterInverterDialog({ clientId, onSuccess }: RegisterInverter
                                             <SelectItem value="growatt">Growatt</SelectItem>
                                             <SelectItem value="deye">Deye</SelectItem>
                                             <SelectItem value="hoymiles">Hoymiles</SelectItem>
+                                            <SelectItem value="solarman">Solarman (Deye, Sofar e outros)</SelectItem>
                                             <SelectItem value="other">Outro</SelectItem>
                                         </SelectContent>
                                     </Select>
