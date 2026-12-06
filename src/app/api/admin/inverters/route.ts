@@ -5,6 +5,7 @@ import { InverterModel } from '@/backend/generation/models/inverter.model';
 import prisma from '@/lib/prisma';
 import { z } from 'zod';
 import { uuid } from '@/lib/uuid';
+import { backfillSolarmanHistory } from '@/backend/generation/solarman-backfill.service';
 
 // Instantiate dependencies
 const inverterRepository = new PrismaInverterRepository(prisma);
@@ -93,6 +94,13 @@ const createInverter = async (request: NextRequest) => {
     );
 
     await inverterRepository.create(inverter);
+
+    // Solarman: importa o histórico (ano/mês/dia) em segundo plano — leva ~1 min pela fila anti-bloqueio.
+    if (inverter.provider === 'solarman') {
+        void backfillSolarmanHistory(inverter)
+            .then(r => console.log(`[solarman-backfill] ${inverter.id}: ${r.years}a/${r.months}m/${r.days}d (${r.created} criados, ${r.updated} atualizados)`))
+            .catch(error => console.error(`[solarman-backfill] ${inverter.id} falhou:`, error));
+    }
 
     // Return success without exposing credentials
     return NextResponse.json({

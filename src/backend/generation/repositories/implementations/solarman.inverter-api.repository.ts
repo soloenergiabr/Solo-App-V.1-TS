@@ -24,7 +24,7 @@ import { InverterApiRepository } from "../inverter-api.repository"
  * contexto pessoal (organizationId 0) e a busca retorna só as usinas pessoais da conta.
  */
 
-type SolarmanStation = {
+export type SolarmanStation = {
     id?: number
     name?: string
     installedCapacity?: number | null
@@ -42,6 +42,7 @@ type SolarmanStation = {
     locationLng?: number | null
     locationAddress?: string | null
     system?: string | null
+    startOperatingTime?: number | null // epoch s
 }
 
 type SolarmanStatsResponse = {
@@ -182,6 +183,37 @@ export class SolarmanInverterApiRepository extends InverterApiRepository {
             if (alerts.length >= (response?.total ?? 0) || items.length === 0) break
         }
         return alerts
+    }
+
+    // ------------------------------------------------------------------ histórico (backfill)
+
+    /** Geração por ano desde o início da usina (kWh). 1 chamada. */
+    async getYearlyHistory(): Promise<Array<{ year: number, energyKwh: number }>> {
+        const response = await this.request<{ records?: any[] }>('GET', `/maintain-s/history/power/${this.getProviderId()}/stats/total`)
+        return (response?.records ?? [])
+            .filter(r => r?.year)
+            .map(r => ({ year: Number(r.year), energyKwh: this.toNumber(r.generationValue) }))
+    }
+
+    /** Geração por mês de um ano (kWh). 1 chamada. */
+    async getMonthlyHistory(year: number): Promise<Array<{ year: number, month: number, energyKwh: number }>> {
+        const response = await this.request<{ records?: any[] }>('GET', `/maintain-s/history/power/${this.getProviderId()}/stats/year`, { params: { year } })
+        return (response?.records ?? [])
+            .filter(r => r?.month)
+            .map(r => ({ year, month: Number(r.month), energyKwh: this.toNumber(r.generationValue) }))
+    }
+
+    /** Geração por dia de um mês (kWh). 1 chamada. */
+    async getDailyHistory(year: number, month: number): Promise<Array<{ year: number, month: number, day: number, energyKwh: number }>> {
+        const response = await this.request<{ records?: any[] }>('GET', `/maintain-s/history/power/${this.getProviderId()}/stats/month`, { params: { year, month } })
+        return (response?.records ?? [])
+            .filter(r => r?.day)
+            .map(r => ({ year, month, day: Number(r.day), energyKwh: this.toNumber(r.generationValue) }))
+    }
+
+    /** Dados cadastrais da usina (capacidade, endereço, coordenadas, status) a partir do snapshot. */
+    async getStationInfo(): Promise<SolarmanStation> {
+        return this.findStation()
     }
 
     // ------------------------------------------------------------------ snapshot
