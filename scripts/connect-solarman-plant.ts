@@ -21,6 +21,8 @@ function arg(name: string): string | undefined {
     return i >= 0 ? process.argv[i + 1] : undefined
 }
 
+type PlantRow = { id: string, name: string | null, provider: string | null, providerPlantId: string | null, inverters: unknown[] }
+
 const normalize = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
 
 async function main() {
@@ -32,9 +34,9 @@ async function main() {
 
     // 1. Cliente (busca sem acento, precisa ser único)
     const clients = (await prisma.client.findMany({ where: { deletedAt: null }, select: { id: true, name: true } }))
-        .filter(c => normalize(c.name ?? '').includes(normalize(clientQuery)))
+        .filter((c: { id: string, name: string | null }) => normalize(c.name ?? '').includes(normalize(clientQuery)))
     if (clients.length !== 1) {
-        throw new Error(`Cliente "${clientQuery}": ${clients.length} encontrados ${JSON.stringify(clients.map(c => c.name))}`)
+        throw new Error(`Cliente "${clientQuery}": ${clients.length} encontrados ${JSON.stringify(clients.map((c: { name: string | null }) => c.name))}`)
     }
     const client = clients[0]
     console.log(`Cliente: ${client.name} (${client.id})`)
@@ -46,7 +48,7 @@ async function main() {
     console.log(`Solarman: ${station.name} | ${station.installedCapacity} kWp | ${station.networkStatus} | última leitura ${station.lastUpdateTime ? new Date(station.lastUpdateTime * 1000).toISOString() : '—'} | total ${station.generationTotal} kWh`)
 
     const existingPlants = await prisma.plant.findMany({ where: { clientId: client.id, deletedAt: null }, include: { inverters: { where: { deletedAt: null } } } })
-    console.log(`Usinas atuais do cliente: ${existingPlants.map(p => `${p.name} [${p.provider ?? '-'}:${p.providerPlantId ?? '-'}] inv=${p.inverters.length}`).join('; ') || 'nenhuma'}`)
+    console.log(`Usinas atuais do cliente: ${existingPlants.map((p: PlantRow) => `${p.name} [${p.provider ?? '-'}:${p.providerPlantId ?? '-'}] inv=${p.inverters.length}`).join('; ') || 'nenhuma'}`)
     if (dryRun) { console.log('--dry-run: nada gravado.'); return }
 
     // 3. Plant: mesma providerPlantId > única usina sem integração > nova
@@ -62,8 +64,8 @@ async function main() {
         timezone: 'America/Fortaleza',
         providerMetadata: { source: 'solarman', stationName: station.name, system: station.system, startOperatingTime: station.startOperatingTime },
     }
-    let plant = existingPlants.find(p => p.providerPlantId === String(station.id))
-        ?? (existingPlants.filter(p => !p.provider && p.inverters.length === 0).length === 1 ? existingPlants.find(p => !p.provider && p.inverters.length === 0) : undefined)
+    let plant = existingPlants.find((p: PlantRow) => p.providerPlantId === String(station.id))
+        ?? (existingPlants.filter((p: PlantRow) => !p.provider && p.inverters.length === 0).length === 1 ? existingPlants.find((p: PlantRow) => !p.provider && p.inverters.length === 0) : undefined)
     if (plant) {
         await prisma.plant.update({ where: { id: plant.id }, data: plantData })
         console.log(`Usina atualizada: ${plant.name} (${plant.id})`)
@@ -113,7 +115,7 @@ async function main() {
     console.log(`Sync: ${sync.message}`)
 
     const units = await prisma.generationUnit.groupBy({ by: ['generationUnitType'], where: { inverterId: inverter.id }, _count: true, _sum: { energy: true } })
-    console.log('Unidades no banco:', units.map(u => `${u.generationUnitType}=${u._count} (${Number(u._sum.energy ?? 0).toFixed(1)} kWh)`).join(', '))
+    console.log('Unidades no banco:', units.map((u: { generationUnitType: string, _count: number, _sum: { energy: unknown } }) => `${u.generationUnitType}=${u._count} (${Number(u._sum.energy ?? 0).toFixed(1)} kWh)`).join(', '))
 }
 
 main()

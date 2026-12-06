@@ -22,7 +22,7 @@ const listAlerts = async (request: NextRequest) => {
         where: { provider: 'solarman', deletedAt: null, providerId: { in: [...new Set(alerts.map(a => a.plantId))] } },
         select: { id: true, name: true, providerId: true, clientId: true, plantId: true },
     });
-    const byPlant = new Map(inverters.map(inv => [inv.providerId, inv]));
+    const byPlant = new Map(inverters.map((inv: { id: string, name: string | null, providerId: string, clientId: string, plantId: string | null }) => [inv.providerId, inv] as const));
 
     return NextResponse.json({
         success: true,
