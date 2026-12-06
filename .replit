@@ -1,7 +1,7 @@
 modules = ["nodejs-24", "postgresql-16", "python-base-3.13"]
 
 [[ports]]
-localPort = 3000
+localPort = 5000
 externalPort = 80
 
 [[ports]]
