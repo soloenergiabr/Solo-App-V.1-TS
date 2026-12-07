@@ -6,6 +6,8 @@ import { GenerationUnitRepository } from "../repositories/generation-unit.reposi
 import { GenerationUnitModel } from "../models/generation-unit.model";
 import { UserContext } from "@/backend/auth/models/user-context.model";
 
+const OFFLINE_AFTER_MS = 6 * 60 * 60 * 1000;
+
 // Request Schema
 export const SyncInverterGenerationDataRequestSchema = z.object({
     inverterId: z.string().min(1, "Inverter ID is required"),
@@ -46,6 +48,7 @@ export class SyncInverterGenerationDataUseCase {
         // Buscar dados em tempo real da API do inversor
         const inverterApiRepository = InverterApiFactory.create(inverter);
         const { power, energy } = await inverterApiRepository.getRealTimeGeneration();
+        await this.recordProviderFreshness(inverterApiRepository, inverter);
 
         // Buscar todas as generation units existentes do inversor
         const existingGenerations = await this.generationUnitRepository.findByInverterId(validatedRequest.inverterId);
@@ -185,6 +188,24 @@ export class SyncInverterGenerationDataUseCase {
      * com a energia acumulada do dia integrada pela regra do trapézio. Falha na curva nunca
      * derruba o sync: a leitura ao vivo já foi gravada.
      */
+    /**
+     * Guarda quando o portal recebeu dados do inversor pela última vez. Datalogger sem
+     * comunicar há mais de 6h fica "offline" (o painel mostra "sem comunicação desde").
+     */
+    private async recordProviderFreshness(api: InverterApiRepository, inverter: Awaited<ReturnType<InverterRepository['findById']>>): Promise<void> {
+        if (typeof api.getLastDataAt !== 'function') return;
+        try {
+            const lastDataAt = await api.getLastDataAt();
+            if (!lastDataAt) return;
+            const offline = Date.now() - lastDataAt.getTime() > OFFLINE_AFTER_MS;
+            inverter.providerStatus = offline ? 'offline' : 'online';
+            inverter.providerMetadata = { ...((inverter.providerMetadata as Record<string, unknown>) ?? {}), lastDataAt: lastDataAt.toISOString() };
+            await this.inverterRepository.update(inverter);
+        } catch (error) {
+            console.warn(`[sync] Não foi possível registrar a última comunicação do inversor ${inverter.id}:`, error);
+        }
+    }
+
     private async storeIntradayCurve(api: InverterApiRepository, inverterId: string, now: Date): Promise<number> {
         if (typeof api.getIntradayCurve !== 'function') return 0;
         try {

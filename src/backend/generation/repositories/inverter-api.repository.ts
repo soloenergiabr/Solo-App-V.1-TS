@@ -29,6 +29,11 @@ export abstract class InverterApiRepository {
      * Curva de potência do dia (pontos de 5–10 min), quando o provedor expõe. Permite que um
      * sync a cada 30 min grave todos os pontos intermediários. Padrão: sem curva.
      */
+    /** Quando o portal do fabricante recebeu dados do inversor pela última vez (null = não informa). */
+    async getLastDataAt(): Promise<Date | null> {
+        return null
+    }
+
     async getIntradayCurve(_date: Date): Promise<IntradayPoint[]> {
         return []
     }

@@ -65,6 +65,13 @@ const getEconomiaBillsRoute = async (request: NextRequest): Promise<NextResponse
         publicLightingCost: b.publicLightingCost != null ? Number(b.publicLightingCost) : null,
         tariffFlag: b.tariffFlag ?? null,
         tariffFlagCost: b.tariffFlagCost != null ? Number(b.tariffFlagCost) : null,
+        consumerUnitNumber: b.consumerUnit?.clientNumber ?? b.clientNumber ?? null,
+        paymentSource: b.paymentSource ?? null,
+        readingPeriodFrom: b.readingPeriodFrom ? b.readingPeriodFrom.toISOString().slice(0, 10) : null,
+        readingPeriodTo: b.readingPeriodTo ? b.readingPeriodTo.toISOString().slice(0, 10) : null,
+        realSavings: b.realSavings != null ? Number(b.realSavings) : null,
+        selfConsumptionKwh: b.selfConsumptionKwh != null ? Number(b.selfConsumptionKwh) : null,
+        energyBalance: (b.energyBalance as AccountBill['energyBalance']) ?? null,
     }))
 
     return NextResponse.json({ success: true, data })

@@ -126,6 +126,7 @@ const updateEnergyBill = async (
             extraCharges: jsonValue(data.extraCharges),
             billingItems: jsonValue(data.billingItems),
             creditSummary: jsonValue(data.creditSummary),
+            ...(data.paymentStatus === 'paga' && existing.paymentStatus !== 'paga' ? { paymentSource: 'admin' } : {}),
         },
     });
 

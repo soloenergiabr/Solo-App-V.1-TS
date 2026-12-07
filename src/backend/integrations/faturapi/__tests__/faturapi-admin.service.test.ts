@@ -37,6 +37,7 @@ function makePrisma() {
             findMany: vi.fn().mockResolvedValue([]),
             create: vi.fn(),
             update: vi.fn(),
+            updateMany: vi.fn().mockResolvedValue({ count: 0 }),
             upsert: vi.fn(),
             delete: vi.fn((args) => ({ op: 'delete', ...args })),
         },

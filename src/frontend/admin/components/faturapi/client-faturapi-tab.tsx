@@ -161,6 +161,13 @@ function ConnectionCard({
                 </div>
             </div>
 
+            {item.record.origin === 'client' && !item.record.reviewedAt && (
+                <div className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">
+                    <span className="font-medium">Conectada pelo próprio cliente no app.</span>{' '}
+                    Confira as UCs da conta, escolha as que devem ser monitoradas e clique em monitorar para aprovar.
+                </div>
+            )}
+
             {connection?.status === 'syncing' && (
                 <p className="flex items-center gap-2 text-sm text-muted-foreground">
                     <Loader2 className="size-4 animate-spin" /> Listando as UCs da conta na Enel...

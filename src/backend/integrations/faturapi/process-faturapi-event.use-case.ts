@@ -1,5 +1,7 @@
 import { Prisma, PrismaClient } from '@/app/generated/prisma';
 import { analyzeBillPdf } from '@/backend/economia/bill-pdf-analysis';
+import { reconcileUnitPayments } from '@/backend/economia/bill-payment-reconciliation';
+import { computeBillEnergyBalance } from '@/backend/economia/bill-energy-balance';
 import { eventBus, EventType } from '@/backend/shared/event-bus';
 import { uploadObject } from '@/lib/object-storage';
 import { FaturapiClient } from './faturapi.client';
@@ -11,6 +13,7 @@ import type {
     FaturapiUnit,
     FaturapiWebhookEvent,
     InvoiceReceivedData,
+    PaymentPaidData,
     UnitCredentialsInvalidData,
     UnitOverdueData,
 } from './faturapi.types';
@@ -32,7 +35,7 @@ export function parseReferenceMonth(value: string): { referenceMonth: number; re
 export class ProcessFaturapiEventUseCase {
     constructor(
         private prisma: PrismaClient,
-        private faturapi: Pick<FaturapiClient, 'downloadPdf'>,
+        private faturapi: Pick<FaturapiClient, 'downloadPdf'> & Partial<Pick<FaturapiClient, 'getInvoice'>>,
         private upload: UploadFn = uploadObject,
         private analyze: AnalyzeFn = analyzeBillPdf,
     ) { }
@@ -48,6 +51,8 @@ export class ProcessFaturapiEventUseCase {
             case 'connection.synced':
             case 'connection.failed':
                 return this.syncConnectionStatus((event.data as unknown as ConnectionEventData).connection);
+            case 'payment.paid':
+                return this.handlePaymentPaid(event.data as unknown as PaymentPaidData, event.createdAt);
             default:
                 console.log(`[Faturapi] Evento ${event.type} (${event.id}) ignorado.`);
         }
@@ -153,6 +158,63 @@ export class ProcessFaturapiEventUseCase {
             billId: bill.id,
             clientId: consumerUnit.clientId,
             consumerUnitId: consumerUnit.id,
+        });
+
+        // Fatura nova: confirma pagamentos (carimbo de pago / débitos em aberto) e recalcula
+        // o balanço do ciclo. Falhas aqui não podem derrubar o recebimento da fatura.
+        try {
+            await reconcileUnitPayments(this.prisma, consumerUnit.id);
+            await computeBillEnergyBalance(this.prisma, bill.id);
+        } catch (error) {
+            console.error(`[Faturapi] Falha ao reconciliar a fatura ${bill.id}:`, error);
+        }
+    }
+
+    /**
+     * payment.paid: a distribuidora registrou o pagamento. Localiza a fatura pelo id da
+     * Faturapi; sem ele, pela UC + mês de referência (buscando a fatura na API se preciso).
+     */
+    private async handlePaymentPaid(data: PaymentPaidData, eventCreatedAt?: string): Promise<void> {
+        const invoiceId = data.invoice?.id ?? data.invoiceId ?? data.payment?.invoiceId;
+        let uc = data.invoice?.uc ?? data.uc ?? data.payment?.uc ?? data.unit?.uc;
+        let referenceMonth = data.invoice?.referenceMonth ?? data.referenceMonth ?? data.payment?.referenceMonth;
+        const paidAtRaw = data.paidAt ?? data.payment?.paidAt ?? data.invoice?.paidAt ?? eventCreatedAt ?? null;
+        const paidAt = paidAtRaw ? new Date(paidAtRaw) : new Date();
+
+        let bill = invoiceId
+            ? await this.prisma.energyBill.findUnique({ where: { faturapiInvoiceId: invoiceId } })
+            : null;
+
+        if (!bill && invoiceId && (!uc || !referenceMonth) && this.faturapi.getInvoice) {
+            const invoice = await this.faturapi.getInvoice(invoiceId);
+            uc = uc ?? invoice.uc;
+            referenceMonth = referenceMonth ?? invoice.referenceMonth;
+        }
+
+        if (!bill && uc && referenceMonth) {
+            const units = await this.findConsumerUnits(data.unit, uc);
+            if (units.length === 1) {
+                const { referenceMonth: month, referenceYear } = parseReferenceMonth(referenceMonth);
+                bill = await this.prisma.energyBill.findUnique({
+                    where: { consumerUnitId_referenceMonth_referenceYear: { consumerUnitId: units[0].id, referenceMonth: month, referenceYear } },
+                });
+            }
+        }
+
+        if (!bill) {
+            // Falha => evento fica "failed" e pode ser reprocessado quando a fatura chegar.
+            throw new Error(`payment.paid: fatura não encontrada (invoice=${invoiceId ?? '-'}, uc=${uc ?? '-'}, ref=${referenceMonth ?? '-'})`);
+        }
+        if (bill.paymentStatus === 'paga') return;
+
+        await this.prisma.energyBill.update({
+            where: { id: bill.id },
+            data: { paymentStatus: 'paga', paidAt: Number.isNaN(paidAt.getTime()) ? new Date() : paidAt, paymentSource: 'faturapi_webhook' },
+        });
+        eventBus.emit(EventType.BILL_PAID, {
+            billId: bill.id,
+            clientId: bill.clientId,
+            paidAt: (Number.isNaN(paidAt.getTime()) ? new Date() : paidAt).toISOString(),
         });
     }
 

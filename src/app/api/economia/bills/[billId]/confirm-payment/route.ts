@@ -73,6 +73,7 @@ const confirmPaymentRoute = async (
         data: {
             paymentStatus: 'paga',
             paidAt,
+            paymentSource: 'manual',
         },
     })
 

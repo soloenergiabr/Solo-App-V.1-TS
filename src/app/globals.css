@@ -332,31 +332,25 @@
   }
 }
 
-/* ── Cena animada "casa com energia" (dashboard de geração) ─────────────────── */
-.energy-scene-rays { transform-origin: 120px 86px; transform-box: view-box; }
-.energy-scene-halo { transform-origin: 120px 86px; transform-box: view-box; }
-.energy-scene-sun.is-animated .energy-scene-rays { animation: energy-scene-spin 24s linear infinite; }
-.energy-scene-sun.is-animated .energy-scene-halo { animation: energy-scene-pulse 3.2s ease-in-out infinite; }
-.energy-scene-dash { animation: energy-scene-dash 1.4s linear infinite; }
-.energy-scene-shine { animation: energy-scene-shine 3.6s ease-in-out infinite; }
-.energy-scene-led { animation: energy-scene-blink 1.6s ease-in-out infinite; }
-.energy-scene-window { animation: energy-scene-flicker 5s ease-in-out infinite; }
-.energy-scene-star { animation: energy-scene-twinkle 3s ease-in-out infinite; }
-
-@keyframes energy-scene-spin { to { transform: rotate(360deg); } }
-@keyframes energy-scene-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
-@keyframes energy-scene-dash { to { stroke-dashoffset: -24; } }
-@keyframes energy-scene-shine { 0% { transform: translateX(-60px); } 60%, 100% { transform: translateX(200px); } }
-@keyframes energy-scene-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
-@keyframes energy-scene-flicker { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.15); } }
-@keyframes energy-scene-twinkle { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.9; } }
-
+/* ── Cena isométrica da casa solar (painel de geração) ───────────────────── */
+.hscene-day { background: radial-gradient(120% 90% at 15% 0%, color-mix(in srgb, var(--energy) 14%, transparent), transparent 65%), linear-gradient(to bottom, color-mix(in srgb, hsl(205 60% 60%) 10%, var(--card)), var(--card)); }
+.hscene-night { background: linear-gradient(to bottom, color-mix(in srgb, hsl(230 45% 22%) 55%, var(--card)), var(--card)); }
+.hscene-cable-base { fill: none; stroke: #9AA1AB; stroke-opacity: .55; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.hscene-cable-flow { fill: none; stroke: #2EE07D; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 7 11; }
+.hscene-cable-flow.is-animated { animation: hscene-flow var(--hscene-flow, 1.2s) linear infinite; }
+.hscene-callout path { fill: none; stroke: var(--muted-foreground); stroke-opacity: .55; stroke-width: 1; }
+.hscene-callout circle { fill: var(--foreground); }
+.hscene-value { fill: var(--foreground); font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.hscene-value.is-muted { fill: var(--muted-foreground); }
+.hscene-label { fill: var(--muted-foreground); font-size: 11.5px; }
+.hscene-shine { opacity: 0; }
+.hscene-panels.is-animated .hscene-shine { animation: hscene-shine 4.5s ease-in-out infinite; }
+.hscene-led { fill: #5B6470; }
+.hscene-led.is-on { fill: #2EE07D; }
+.hscene-led.is-on.is-animated { animation: hscene-blink 1.6s ease-in-out infinite; }
+@keyframes hscene-flow { to { stroke-dashoffset: -36; } }
+@keyframes hscene-shine { 0%, 70%, 100% { opacity: 0; } 82% { opacity: .22; } }
+@keyframes hscene-blink { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) {
-  .energy-scene-sun .energy-scene-rays,
-  .energy-scene-sun .energy-scene-halo,
-  .energy-scene-dash,
-  .energy-scene-shine,
-  .energy-scene-led,
-  .energy-scene-window,
-  .energy-scene-star { animation: none !important; }
+  .hscene-cable-flow, .hscene-shine, .hscene-led { animation: none !important; }
 }

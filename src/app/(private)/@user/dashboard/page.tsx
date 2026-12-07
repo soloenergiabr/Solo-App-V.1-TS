@@ -13,6 +13,7 @@ import { AlertCircle, Filter, Zap, Activity, TrendingUp, Database } from "lucide
 import { PageHeader, PageLayout } from '@/components/ui/page-layout';
 import { EfficiencyGauge } from '@/frontend/generation/components/dashboard/efficiency-gauge';
 import { EnergyHomeScene } from '@/frontend/generation/components/dashboard/energy-home-scene';
+import { useEnergyStatus } from '@/frontend/generation/hooks/use-energy-status';
 import { GenerationChart } from '@/frontend/generation/components/dashboard/generation-chart';
 import { ExportMenu, downloadCsv } from '@/frontend/lib/export';
 import { format } from 'date-fns';
@@ -68,6 +69,7 @@ function GenerationDashboardPage() {
         goToToday,
         getCurrentPeriodLabel,
     } = useGenerationDashboard({});
+    const energyStatus = useEnergyStatus(filters.inverterIds);
 
     const handleInverterSelectionChange = (selectedIds: string[]) => {
         updateFilters({
@@ -171,6 +173,8 @@ function GenerationDashboardPage() {
                                     todayKwh={analytics.overview.totalEnergy}
                                     referenceKw={analytics.overview.peakPower}
                                     lastUpdated={latestReading?.timestamp}
+                                    selfConsumptionShare={energyStatus.selfConsumptionShare}
+                                    offlineSince={energyStatus.offlineSince}
                                 />
                             )}
 

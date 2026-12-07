@@ -155,6 +155,10 @@ export class FaturapiClient {
         return this.request<FaturapiPage<FaturapiInvoice>>('GET', `/invoices${toQuery(params)}`);
     }
 
+    async getInvoice(invoiceId: string): Promise<FaturapiInvoice> {
+        return this.request<FaturapiInvoice>('GET', `/invoices/${encodeURIComponent(invoiceId)}`);
+    }
+
     /** Percorre todas as paginas de listInvoices ate nextCursor ser null. */
     async listAllInvoices(params: Omit<ListInvoicesParams, 'cursor'> = {}): Promise<FaturapiInvoice[]> {
         const invoices: FaturapiInvoice[] = [];

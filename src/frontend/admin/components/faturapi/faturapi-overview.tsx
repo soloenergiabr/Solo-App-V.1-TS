@@ -223,10 +223,15 @@ function ConnectionsTable({ connections, actions }: { connections: FaturapiOverv
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {connections.map(({ connection, client }) => (
-                            <TableRow key={connection.id}>
+                        {connections.map(({ connection, client, awaitingReview }) => (
+                            <TableRow key={connection.id} className={awaitingReview ? 'bg-amber-500/5' : undefined}>
                                 <TableCell>
                                     <div className="text-sm">{connection.credentialsHint ?? connection.id}</div>
+                                    {awaitingReview && (
+                                        <div className="mt-1 inline-flex rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-600 dark:text-amber-400">
+                                            Conectada pelo cliente · aprovar UCs
+                                        </div>
+                                    )}
                                     <div className="text-xs text-muted-foreground">{connection.source === 'empresa' ? 'Empresa' : 'Pessoa física'}</div>
                                 </TableCell>
                                 <TableCell>

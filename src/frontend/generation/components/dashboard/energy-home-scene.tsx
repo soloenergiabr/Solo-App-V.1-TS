@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useMemo, useState } from 'react';
-import { Moon, Sun, Zap } from 'lucide-react';
+import { Moon, Sun, WifiOff, Zap } from 'lucide-react';
 import { formatKw, formatKwh } from '@/frontend/telemetry-kit';
 import { cn } from '@/lib/utils';
 
@@ -14,50 +14,72 @@ export interface EnergyHomeSceneProps {
     referenceKw?: number;
     /** Horário da última leitura (ISO). */
     lastUpdated?: string;
+    /**
+     * Parte da geração usada direto na casa (0–1), do balanço da última fatura.
+     * Sem ela, casa e rede aparecem sem valor (o app não mede consumo em tempo real).
+     */
+    selfConsumptionShare?: number | null;
+    /** Inversor sem comunicar com o portal desde esta data (ISO): a cena fica parada. */
+    offlineSince?: string | null;
     /** Para testes/preview: força dia ou noite. */
     forceDaytime?: boolean;
 }
 
-// Geometria da cena (viewBox 800 x 320).
-const ROOF_A = { x: 318, y: 172 }; // beiral esquerdo
-const ROOF_B = { x: 446, y: 96 }; // cumeeira
-const PANEL_DEPTH = 22;
+// ───────────────────────────────────────────────────────── projeção isométrica
+// Casa: x 0..W (largura), y 0..D (profundidade), z 0..H (altura). Paredes de trás em x=0 e y=0;
+// as da frente são "cortadas" para mostrar os cômodos, como num corte arquitetônico.
+const S = 17;
+const OX = 330;
+const OY = 214;
+const COS = 0.866;
+const W = 12;
+const D = 8;
+const H = 8;
+const FLOOR2 = 4;
+const RIDGE = H + 3.2;
 
-function lerp(a: { x: number; y: number }, b: { x: number; y: number }, t: number) {
-    return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+type P3 = [number, number, number];
+
+function iso([x, y, z]: P3): [number, number] {
+    return [OX + (x - y) * COS * S, OY + (x + y) * 0.5 * S - z * S];
 }
 
-/** Três módulos fotovoltaicos assentados na água esquerda do telhado. */
-function panelPolygons() {
-    const dx = ROOF_B.x - ROOF_A.x;
-    const dy = ROOF_B.y - ROOF_A.y;
-    const len = Math.hypot(dx, dy);
-    const n = { x: (dy / len) * PANEL_DEPTH, y: (-dx / len) * PANEL_DEPTH }; // normal para fora do telhado
-    const slots: Array<[number, number]> = [[0.1, 0.36], [0.39, 0.65], [0.68, 0.94]];
-    return slots.map(([t0, t1]) => {
-        const p0 = lerp(ROOF_A, ROOF_B, t0);
-        const p1 = lerp(ROOF_A, ROOF_B, t1);
-        // painel = faixa paralela ao telhado, levemente elevada
-        const lift = { x: -n.x * 0.35, y: -n.y * 0.35 };
-        const quad = [
-            { x: p0.x + lift.x, y: p0.y + lift.y },
-            { x: p1.x + lift.x, y: p1.y + lift.y },
-            { x: p1.x + lift.x - n.x, y: p1.y + lift.y - n.y },
-            { x: p0.x + lift.x - n.x, y: p0.y + lift.y - n.y },
-        ];
-        return quad.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
-    });
+function poly(points: P3[]): string {
+    return points.map((p) => iso(p).map((v) => v.toFixed(1)).join(',')).join(' ');
 }
 
-const PATHS = {
-    // luz do sol até os painéis
-    sunToPanels: 'M 150 92 C 230 92, 300 104, 372 132',
-    // painéis -> inversor (cabo descendo pela parede)
-    panelsToInverter: 'M 336 166 C 318 178, 306 190, 306 206',
-    // inversor -> interior da casa (janela iluminada)
-    inverterToHouse: 'M 324 232 C 360 232, 390 226, 424 222',
-    // inversor -> rede (enterrado até o poste)
-    inverterToGrid: 'M 306 258 L 306 300 L 700 300 L 700 150',
+function path(points: P3[]): string {
+    return points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${iso(p).map((v) => v.toFixed(1)).join(' ')}`).join(' ');
+}
+
+/** Caixa isométrica (3 faces visíveis: topo, frente-esquerda (y=y1), frente-direita (x=x1)). */
+function Box({ x0, x1, y0, y1, z0, z1, top, left, right }: {
+    x0: number; x1: number; y0: number; y1: number; z0: number; z1: number;
+    top: string; left: string; right: string;
+}) {
+    return (
+        <g>
+            <polygon points={poly([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]])} fill={left} />
+            <polygon points={poly([[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]])} fill={right} />
+            <polygon points={poly([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]])} fill={top} />
+        </g>
+    );
+}
+
+// Cabos (verde) — painéis → inversor → casa / rede.
+const GRID_POLE_X = W + 3.5;
+const CABLES = {
+    panelsToInverter: path([[1.2, 7.4, H + 0.4], [0.15, 7.4, H], [0.15, 7.4, 1.8], [0.15, 6.9, 1.6], [0.6, 6.7, 1.4]]),
+    inverterToHouse: path([[1.3, 6.2, 0.35], [4.5, 6.2, 0.35], [4.5, 0.15, 0.35], [6.5, 0.15, 0.35], [6.5, 0.15, FLOOR2 + 0.6], [8, 0.15, FLOOR2 + 0.6]]),
+    inverterToGrid: path([[1.3, 6.8, 0.2], [1.3, D + 0.6, 0.05], [GRID_POLE_X, D + 0.6, 0.05], [GRID_POLE_X, D - 1, 0.05], [GRID_POLE_X, D - 1, 6.2]]),
+};
+
+// Pontos de ancoragem das chamadas (legendas com linha guia).
+const ANCHORS = {
+    solar: iso([4.5, 6.4, H + 1.6]),
+    house: iso([8.5, 1.8, FLOOR2 + 2]),
+    inverter: iso([0.9, 6.9, 0.2]),
+    grid: iso([GRID_POLE_X, D - 1, 6.2]),
 };
 
 function useReducedMotion() {
@@ -73,231 +95,230 @@ function useReducedMotion() {
     return reduced;
 }
 
-function formatReadingTime(value?: string) {
-    if (!value) return null;
-    return new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(new Date(value));
-}
+const timeFmt = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
+const dateFmt = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' });
 
-function Particles({ path, count, duration, color, radius = 3.2, filter }: { path: string; count: number; duration: number; color: string; radius?: number; filter?: string }) {
+function Callout({ anchor, labelY, x, value, label, muted }: {
+    anchor: [number, number]; labelY: number; x?: number; value: string; label: string; muted?: boolean;
+}) {
+    const lx = x ?? anchor[0];
+    const above = labelY < anchor[1];
     return (
-        <g>
-            {Array.from({ length: count }, (_, i) => (
-                <circle key={i} r={radius} fill={color} filter={filter} opacity={0}>
-                    <animateMotion
-                        dur={`${duration}s`}
-                        repeatCount="indefinite"
-                        begin={`${((duration / count) * i).toFixed(2)}s`}
-                        path={path}
-                        rotate="auto"
-                    />
-                    <animate
-                        attributeName="opacity"
-                        values="0;1;1;0"
-                        keyTimes="0;0.12;0.85;1"
-                        dur={`${duration}s`}
-                        repeatCount="indefinite"
-                        begin={`${((duration / count) * i).toFixed(2)}s`}
-                    />
-                </circle>
-            ))}
+        <g className="hscene-callout">
+            <path d={`M ${anchor[0].toFixed(1)} ${anchor[1].toFixed(1)} L ${lx} ${above ? labelY + 12 : labelY - 30}`} />
+            <circle cx={anchor[0]} cy={anchor[1]} r={2.6} />
+            <text x={lx} y={above ? labelY - 6 : labelY - 12} textAnchor="middle" className={cn('hscene-value', muted && 'is-muted')}>{value}</text>
+            <text x={lx} y={above ? labelY + 8 : labelY + 2} textAnchor="middle" className="hscene-label">{label}</text>
         </g>
     );
 }
 
-/**
- * Cena animada "casa com energia": sol → painéis → inversor → casa / rede.
- * A potência é a medida do inversor; a divisão casa/rede é ilustrativa (não medida).
- * Velocidade e quantidade de partículas acompanham a potência relativa ao pico.
- */
-export function EnergyHomeScene({ powerKw, todayKwh, referenceKw, lastUpdated, forceDaytime }: EnergyHomeSceneProps) {
+export function EnergyHomeScene({
+    powerKw,
+    todayKwh,
+    referenceKw,
+    lastUpdated,
+    selfConsumptionShare,
+    offlineSince,
+    forceDaytime,
+}: EnergyHomeSceneProps) {
     const uid = useId().replace(/:/g, '');
     const reducedMotion = useReducedMotion();
     const [hour, setHour] = useState<number | null>(null);
     useEffect(() => setHour(new Date().getHours()), []);
 
-    const isDaytime = forceDaytime ?? (hour == null ? true : hour >= 6 && hour < 18);
-    const generating = powerKw > 0.005;
-    const reference = Math.max(referenceKw ?? 0, powerKw, 0.1);
-    const ratio = generating ? Math.min(1, Math.max(0.08, powerKw / reference)) : 0;
-    const duration = 4.2 - 2.8 * ratio; // mais potência = fluxo mais rápido
-    const count = Math.round(2 + 4 * ratio);
-    const panels = useMemo(panelPolygons, []);
-    const reading = formatReadingTime(lastUpdated);
+    const offline = !!offlineSince;
+    const power = offline ? 0 : Math.max(0, powerKw || 0);
+    const isDaytime = forceDaytime ?? (hour == null ? true : hour >= 5 && hour < 18);
+    const generating = !offline && power > 0.01;
+    const ratio = generating ? Math.min(1, power / Math.max(referenceKw ?? 0, power, 0.5)) : 0;
     const animate = generating && !reducedMotion;
+    // Fluxo mais rápido com mais potência.
+    const flowSeconds = (1.9 - ratio * 1.3).toFixed(2);
 
-    const status = generating
-        ? { label: 'Gerando agora', tone: 'text-primary', icon: <Zap className="size-3.5" aria-hidden="true" /> }
-        : isDaytime
-            ? { label: 'Sem geração neste momento', tone: 'text-muted-foreground', icon: <Sun className="size-3.5" aria-hidden="true" /> }
-            : { label: 'Noite — painéis em repouso', tone: 'text-muted-foreground', icon: <Moon className="size-3.5" aria-hidden="true" /> };
+    const share = selfConsumptionShare != null && Number.isFinite(selfConsumptionShare)
+        ? Math.min(1, Math.max(0, selfConsumptionShare))
+        : null;
+    const houseKw = share != null ? power * share : null;
+    const gridKw = share != null ? power * (1 - share) : null;
+
+    const status = offline
+        ? `Sem comunicação desde ${dateFmt.format(new Date(offlineSince!))}`
+        : generating
+            ? 'Gerando agora'
+            : isDaytime ? 'Sem geração neste momento' : 'Noite — painéis em repouso';
+    const StatusIcon = offline ? WifiOff : generating ? Zap : isDaytime ? Sun : Moon;
+    const reading = lastUpdated ? timeFmt.format(new Date(lastUpdated)) : null;
+
+    // Painéis: 2 fileiras × 4 módulos na água da frente do telhado (y de D/2 a D).
+    const panels = useMemo(() => {
+        const list: P3[][] = [];
+        const slope = (y: number) => H - 0.3 + (RIDGE - H + 0.3) * (1 - (y - D / 2) / (D / 2 + 0.5));
+        const rows: Array<[number, number]> = [[D / 2 + 0.5, D / 2 + 1.9], [D / 2 + 2.05, D / 2 + 3.45]];
+        for (const [ya, yb] of rows) {
+            for (let i = 0; i < 4; i++) {
+                const xa = 1.2 + i * 2.45;
+                const xb = xa + 2.25;
+                list.push([[xa, ya, slope(ya) + 0.15], [xb, ya, slope(ya) + 0.15], [xb, yb, slope(yb) + 0.15], [xa, yb, slope(yb) + 0.15]]);
+            }
+        }
+        return list;
+    }, []);
+
+    const windowGlow = offline ? 0.2 : isDaytime ? 0.25 + ratio * 0.4 : 0.85;
+    const groundCenter = iso([W / 2, D / 2, 0]);
 
     return (
         <section
-            className="energy-scene relative overflow-hidden rounded-2xl border border-border/80 bg-card shadow-surface"
-            data-state={generating ? 'generating' : isDaytime ? 'idle' : 'night'}
-            style={{
-                backgroundImage: isDaytime
-                    ? `radial-gradient(120% 90% at 12% 0%, color-mix(in srgb, var(--energy) ${Math.round(6 + 16 * ratio)}%, transparent), transparent 70%)`
-                    : 'linear-gradient(to bottom, color-mix(in srgb, hsl(230 45% 22%) 70%, transparent), transparent 75%)',
-            }}
+            className={cn(
+                'relative overflow-hidden rounded-2xl border border-border/80 shadow-surface',
+                isDaytime && !offline ? 'hscene-day' : 'hscene-night',
+            )}
             data-testid="energy-home-scene"
-            aria-labelledby={`${uid}-title`}
-            aria-describedby={`${uid}-note`}
+            data-state={offline ? 'offline' : generating ? 'generating' : isDaytime ? 'idle' : 'night'}
+            aria-label={`Sua casa com energia solar: ${status}${generating ? `, ${formatKw(power)}` : ''}`}
         >
             <div className="relative z-10 flex flex-wrap items-start justify-between gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
                 <div>
-                    <h2 id={`${uid}-title`} className="font-display text-base font-semibold text-foreground">
-                        Sua casa com energia solar
-                    </h2>
-                    <p className={cn('mt-1 inline-flex items-center gap-1.5 text-xs font-medium', status.tone)}>
-                        {status.icon}
-                        {status.label}
+                    <p className="font-display text-base font-semibold text-foreground">Sua casa com energia solar</p>
+                    <p className={cn('mt-0.5 flex items-center gap-1.5 text-xs font-medium', offline ? 'text-destructive' : generating ? 'text-success' : 'text-muted-foreground')}>
+                        <StatusIcon className="size-3.5" aria-hidden="true" />
+                        {status}
                     </p>
                 </div>
                 <div className="text-right">
-                    <p className="font-display text-3xl font-semibold tabular-nums leading-none text-foreground sm:text-4xl" data-testid="scene-power">
-                        {formatKw(Math.max(0, powerKw))}
+                    <p className="font-display text-3xl font-semibold tabular-nums text-foreground" data-testid="scene-power">
+                        {offline ? '—' : formatKw(power)}
                     </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                        {todayKwh != null && todayKwh > 0 ? <>Hoje: <span className="font-semibold text-foreground">{formatKwh(todayKwh)}</span></> : 'potência do inversor'}
-                        {reading && <> · leitura às <time>{reading}</time></>}
+                    <p className="text-xs text-muted-foreground">
+                        {todayKwh != null && !offline ? <>Hoje: <strong className="font-semibold text-foreground">{formatKwh(todayKwh)}</strong></> : 'potência do inversor'}
+                        {reading && !offline ? ` · leitura às ${reading}` : ''}
                     </p>
                 </div>
             </div>
 
-            <svg
-                viewBox="0 24 800 300"
-                className="relative block h-auto w-full"
-                role="img"
-                aria-label={generating
-                    ? `Animação: energia saindo dos painéis a ${formatKw(powerKw)} para a casa e a rede`
-                    : 'Animação: sistema solar sem geração no momento'}
-            >
+            <svg viewBox="0 0 800 470" className="relative -mt-6 block h-auto w-full" role="img" aria-hidden="true">
                 <defs>
-                    <radialGradient id={`${uid}-sun`} cx="0.5" cy="0.5" r="0.5">
-                        <stop offset="0%" stopColor="#FFD27A" />
-                        <stop offset="60%" stopColor="#FF8A3D" />
-                        <stop offset="100%" stopColor="var(--energy)" />
+                    <linearGradient id={`${uid}-glass`} x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stopColor="#3B5B8F" />
+                        <stop offset="55%" stopColor="#1E3358" />
+                        <stop offset="100%" stopColor="#2C4774" />
+                    </linearGradient>
+                    <radialGradient id={`${uid}-ground`} cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" stopColor="#000" stopOpacity="0.28" />
+                        <stop offset="100%" stopColor="#000" stopOpacity="0" />
                     </radialGradient>
-                    <linearGradient id={`${uid}-panel`} x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0%" stopColor="hsl(214 45% 30%)" />
-                        <stop offset="100%" stopColor="hsl(222 50% 16%)" />
-                    </linearGradient>
-                    <linearGradient id={`${uid}-shine`} x1="0" y1="0" x2="1" y2="0">
-                        <stop offset="0%" stopColor="#fff" stopOpacity={0} />
-                        <stop offset="50%" stopColor="#fff" stopOpacity={0.55} />
-                        <stop offset="100%" stopColor="#fff" stopOpacity={0} />
-                    </linearGradient>
                     <filter id={`${uid}-glow`} x="-50%" y="-50%" width="200%" height="200%">
-                        <feGaussianBlur stdDeviation="3" result="blur" />
-                        <feMerge>
-                            <feMergeNode in="blur" />
-                            <feMergeNode in="SourceGraphic" />
-                        </feMerge>
+                        <feGaussianBlur stdDeviation="2.4" result="blur" />
+                        <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
                     </filter>
-                    <clipPath id={`${uid}-panels-clip`}>
-                        {panels.map((points, i) => <polygon key={i} points={points} />)}
-                    </clipPath>
                 </defs>
 
+                {/* sombra no chão */}
+                <ellipse cx={groundCenter[0] + 40} cy={groundCenter[1] + 22} rx={270} ry={84} fill={`url(#${uid}-ground)`} />
 
-                {/* sol ou lua */}
-                {isDaytime ? (
-                    <g className={cn('energy-scene-sun', animate && 'is-animated')} style={{ opacity: 0.45 + 0.55 * Math.max(ratio, generating ? 0.2 : 0) }}>
-                        <circle cx="120" cy="86" r="58" fill="var(--energy)" opacity={0.08 + 0.12 * ratio} className="energy-scene-halo" />
-                        <g className="energy-scene-rays" stroke="#FFB15C" strokeWidth="3" strokeLinecap="round" opacity={0.75}>
-                            {Array.from({ length: 12 }, (_, i) => {
-                                const a = (i * Math.PI) / 6;
-                                return <line key={i} x1={120 + Math.cos(a) * 40} y1={86 + Math.sin(a) * 40} x2={120 + Math.cos(a) * 50} y2={86 + Math.sin(a) * 50} />;
-                            })}
-                        </g>
-                        <circle cx="120" cy="86" r="30" fill={`url(#${uid}-sun)`} filter={`url(#${uid}-glow)`} />
+                {/* laje do térreo */}
+                <Box x0={-0.3} x1={W + 0.3} y0={-0.3} y1={D + 0.3} z0={-0.45} z1={0} top="#D9D4CC" left="#B9B2A7" right="#A69F94" />
+                <polygon points={poly([[0, 0, 0.01], [W, 0, 0.01], [W, D, 0.01], [0, D, 0.01]])} fill="#C9A77E" opacity={0.85} />
+
+                {/* paredes de trás (corte) */}
+                <polygon points={poly([[0, 0, 0], [W, 0, 0], [W, 0, H], [0, 0, H]])} fill="#ECEEF1" />
+                <polygon points={poly([[0, 0, 0], [0, D, 0], [0, D, H], [0, 0, H]])} fill="#DADDE2" />
+                <polygon points={poly([[W, 0, 0], [W, 0.35, 0], [W, 0.35, H], [W, 0, H]])} fill="#C7CBD1" />
+                <polygon points={poly([[0, D, 0], [0.35, D, 0], [0.35, D, H], [0, D, H]])} fill="#C7CBD1" />
+
+                {/* janelas (acendem com a geração / à noite) */}
+                {[[2.2, 4.4], [7.6, 10.2]].map(([a, b], i) => (
+                    <g key={`wb${i}`}>
+                        <polygon points={poly([[a, 0.02, 1.3], [b, 0.02, 1.3], [b, 0.02, 3.2], [a, 0.02, 3.2]])} fill="#F7C873" opacity={windowGlow} />
+                        <polygon points={poly([[a, 0.02, FLOOR2 + 1.2], [b, 0.02, FLOOR2 + 1.2], [b, 0.02, FLOOR2 + 3.1], [a, 0.02, FLOOR2 + 3.1]])} fill="#F7C873" opacity={windowGlow} />
                     </g>
-                ) : (
-                    <g>
-                        {[[60, 40], [210, 70], [300, 30], [520, 50], [610, 90], [740, 36], [420, 22]].map(([x, y], i) => (
-                            <circle key={i} cx={x} cy={y} r={1.6} fill="#fff" className="energy-scene-star" style={{ animationDelay: `${i * 0.6}s` }} />
-                        ))}
-                        <circle cx="120" cy="80" r="24" fill="hsl(45 30% 88%)" opacity={0.9} />
-                        <circle cx="131" cy="73" r="22" fill="var(--card)" opacity={0.92} />
-                    </g>
-                )}
+                ))}
+                <polygon points={poly([[0.02, 2, FLOOR2 + 1.2], [0.02, 4.2, FLOOR2 + 1.2], [0.02, 4.2, FLOOR2 + 3.1], [0.02, 2, FLOOR2 + 3.1]])} fill="#F7C873" opacity={windowGlow * 0.8} />
 
-                {/* raio de luz até os painéis */}
-                {generating && (
-                    <path d={PATHS.sunToPanels} fill="none" stroke="#FFB15C" strokeWidth="2" strokeDasharray="2 10" strokeLinecap="round" opacity={0.6} className={cn(animate && 'energy-scene-dash')} />
-                )}
+                {/* térreo: sofá, mesa e TV */}
+                <Box x0={6.3} x1={10.3} y0={0.3} y1={1.7} z0={0} z1={0.9} top="#8EA3B8" left="#6F859B" right="#5D7287" />
+                <Box x0={6.3} x1={10.3} y0={0.3} y1={0.75} z0={0.9} z1={1.7} top="#8EA3B8" left="#7F94A9" right="#5D7287" />
+                <Box x0={7.4} x1={9.2} y0={3} y1={4.2} z0={0} z1={0.55} top="#E7DCCB" left="#CDBFA9" right="#BBAC95" />
+                <Box x0={0.05} x1={0.25} y0={2.2} y1={4.8} z0={1.4} z1={2.9} top="#2B2F36" left="#1F2329" right="#343941" />
 
-                {/* chão */}
-                <line x1="0" y1="290" x2="800" y2="290" stroke="var(--border)" strokeWidth="2" />
-                <path d={PATHS.inverterToGrid} fill="none" stroke="var(--border)" strokeWidth="3" strokeDasharray="1 0" opacity={0.7} />
+                {/* laje do 1º andar (cortada) */}
+                <Box x0={0} x1={W} y0={0} y1={D} z0={FLOOR2 - 0.35} z1={FLOOR2} top="#D7C2A2" left="#C9CDD3" right="#B7BCC3" />
 
-                {/* casa */}
-                <g>
-                    <rect x="330" y="168" width="232" height="122" rx="4" fill="var(--muted)" fillOpacity={0.35} stroke="var(--border)" strokeWidth="2" />
-                    <polygon points="306,176 446,92 586,176" fill="var(--muted)" stroke="var(--border)" strokeWidth="2" strokeLinejoin="round" />
-                    {/* janelas acendem com a geração */}
-                    {[[372, 200], [474, 200]].map(([x, y], i) => (
+                {/* 1º andar: cama e luminária */}
+                <Box x0={7} x1={10.6} y0={0.3} y1={3.4} z0={FLOOR2} z1={FLOOR2 + 0.7} top="#F3F4F6" left="#C9D1DA" right="#B3BCC6" />
+                <Box x0={7} x1={10.6} y0={0.3} y1={0.7} z0={FLOOR2 + 0.7} z1={FLOOR2 + 1.6} top="#9AA7B5" left="#8592A1" right="#717E8C" />
+                <Box x0={2} x1={3.4} y0={0.6} y1={1.6} z0={FLOOR2} z1={FLOOR2 + 1.1} top="#D8CBB6" left="#BFB09A" right="#AD9E87" />
+                <circle cx={iso([2.7, 1.1, FLOOR2 + 1.9])[0]} cy={iso([2.7, 1.1, FLOOR2 + 1.9])[1]} r={6} fill="#FFD98A" opacity={windowGlow} filter={`url(#${uid}-glow)`} />
+
+                {/* telhado */}
+                <polygon points={poly([[-0.5, -0.5, H - 0.3], [W + 0.5, -0.5, H - 0.3], [W + 0.5, D / 2, RIDGE], [-0.5, D / 2, RIDGE]])} fill="#7C838D" />
+                <polygon points={poly([[-0.5, -0.5, H - 0.3], [-0.5, D / 2, RIDGE], [-0.5, D + 0.5, H - 0.3]])} fill="#AEB4BC" />
+                <polygon points={poly([[-0.5, D / 2, RIDGE], [W + 0.5, D / 2, RIDGE], [W + 0.5, D + 0.5, H - 0.3], [-0.5, D + 0.5, H - 0.3]])} fill="#959CA6" />
+                <polygon points={poly([[W + 0.5, D / 2, RIDGE], [W + 0.5, D + 0.5, H - 0.3], [W + 0.5, D + 0.5, H - 0.7], [W + 0.5, D / 2, RIDGE - 0.4]])} fill="#6B727C" />
+
+                {/* painéis solares */}
+                <g className={cn('hscene-panels', animate && 'is-animated')}>
+                    {panels.map((quad, i) => (
                         <g key={i}>
-                            <rect x={x} y={y} width="54" height="40" rx="3" fill="var(--background)" stroke="var(--border)" strokeWidth="2" />
-                            <rect x={x + 2} y={y + 2} width="50" height="36" rx="2" fill="#FFC36B" opacity={generating ? 0.25 + 0.6 * ratio : isDaytime ? 0.06 : 0.32} className={cn(animate && 'energy-scene-window')} />
-                            <line x1={x + 27} y1={y} x2={x + 27} y2={y + 40} stroke="var(--border)" strokeWidth="2" />
+                            <polygon points={poly(quad)} fill={`url(#${uid}-glass)`} stroke="#C9D3E0" strokeWidth={1} />
+                            <polygon points={poly(quad)} fill="#FFFFFF" className="hscene-shine" style={{ animationDelay: `${(i % 4) * 0.25}s` }} />
                         </g>
                     ))}
-                    <rect x="432" y="242" width="30" height="48" rx="2" fill="var(--background)" stroke="var(--border)" strokeWidth="2" />
                 </g>
 
-                {/* painéis */}
-                <g>
-                    {panels.map((points, i) => (
-                        <polygon key={i} points={points} fill={`url(#${uid}-panel)`} stroke="hsl(214 40% 55%)" strokeWidth="1.2" />
-                    ))}
-                    {generating && (
-                        <g clipPath={`url(#${uid}-panels-clip)`}>
-                            <rect x="300" y="80" width="40" height="110" fill={`url(#${uid}-shine)`} className={cn(animate && 'energy-scene-shine')} opacity={0.35 + 0.5 * ratio} />
+                {/* inversor (caixa verde) */}
+                <Box x0={0.3} x1={1.5} y0={5.7} y1={7.1} z0={0} z1={2.2} top="#7EE2A8" left="#2FB36B" right="#239A59" />
+                <polygon points={poly([[0.55, 7.1, 1.7], [1.25, 7.1, 1.7], [1.25, 7.1, 1.95], [0.55, 7.1, 1.95]])} fill="#0F3D24" />
+                <circle cx={iso([0.9, 7.1, 1.3])[0]} cy={iso([0.9, 7.1, 1.3])[1]} r={2.6} className={cn('hscene-led', generating && 'is-on', animate && 'is-animated')} />
+
+                {/* poste e rede */}
+                <path d={path([[GRID_POLE_X, D - 1, 0], [GRID_POLE_X, D - 1, 7.4]])} stroke="#9AA1AB" strokeWidth={4} strokeLinecap="round" />
+                <path d={path([[GRID_POLE_X - 1.3, D - 1, 6.6], [GRID_POLE_X + 1.3, D - 1, 6.6]])} stroke="#9AA1AB" strokeWidth={3} strokeLinecap="round" />
+                <path d={`M ${iso([GRID_POLE_X + 1.3, D - 1, 6.6]).join(' ')} Q ${iso([GRID_POLE_X + 4, D - 3, 5]).join(' ')} ${iso([GRID_POLE_X + 6, D - 5, 6.4]).join(' ')}`} stroke="#9AA1AB" strokeWidth={1.4} fill="none" />
+
+                {/* cabos com energia correndo */}
+                <g className="hscene-cables" style={{ ['--hscene-flow' as string]: `${flowSeconds}s` }}>
+                    {Object.entries(CABLES).map(([key, d]) => (
+                        <g key={key}>
+                            <path d={d} className="hscene-cable-base" />
+                            {generating && (
+                                <path
+                                    d={d}
+                                    data-testid="scene-flow"
+                                    className={cn('hscene-cable-flow', animate && 'is-animated')}
+                                    filter={`url(#${uid}-glow)`}
+                                />
+                            )}
                         </g>
-                    )}
+                    ))}
                 </g>
 
-                {/* cabos */}
-                <path d={PATHS.panelsToInverter} fill="none" stroke="var(--border)" strokeWidth="3" strokeLinecap="round" />
-                <path d={PATHS.inverterToHouse} fill="none" stroke="var(--border)" strokeWidth="3" strokeLinecap="round" />
-
-                {/* inversor */}
-                <g>
-                    <rect x="288" y="206" width="36" height="52" rx="5" fill="var(--card)" stroke={generating ? 'var(--energy)' : 'var(--border)'} strokeWidth="2" />
-                    <rect x="295" y="214" width="22" height="12" rx="2" fill="var(--muted)" />
-                    <circle cx="306" cy="242" r="3.5" fill={generating ? '#3DDC84' : 'var(--muted-foreground)'} className={cn(animate && 'energy-scene-led')} />
-                </g>
-
-                {/* poste da rede */}
-                <g stroke="var(--muted-foreground)" strokeWidth="3" strokeLinecap="round" opacity={0.8}>
-                    <line x1="700" y1="290" x2="700" y2="128" />
-                    <line x1="676" y1="140" x2="724" y2="140" />
-                    <line x1="684" y1="156" x2="716" y2="156" />
-                </g>
-                <path d="M 724 140 Q 762 160 800 150" fill="none" stroke="var(--muted-foreground)" strokeWidth="1.5" opacity={0.6} />
-
-                {/* fluxo de energia */}
-                {animate && (
-                    <g>
-                        <Particles path={PATHS.sunToPanels} count={count} duration={duration * 0.9} color="#FFD27A" radius={2.6} filter={`url(#${uid}-glow)`} />
-                        <Particles path={PATHS.panelsToInverter} count={Math.max(2, count - 2)} duration={duration * 0.45} color="var(--energy)" filter={`url(#${uid}-glow)`} />
-                        <Particles path={PATHS.inverterToHouse} count={Math.max(2, count - 1)} duration={duration * 0.6} color="var(--energy)" filter={`url(#${uid}-glow)`} />
-                        <Particles path={PATHS.inverterToGrid} count={count} duration={duration * 1.8} color="var(--energy)" radius={2.8} filter={`url(#${uid}-glow)`} />
-                    </g>
-                )}
-
-                {/* rótulos */}
-                <g fontSize="12" fill="var(--muted-foreground)" fontFamily="inherit">
-                    <text x="280" y="236" textAnchor="end">Inversor</text>
-                    <text x="446" y="318" textAnchor="middle">Casa</text>
-                    <text x="700" y="318" textAnchor="middle">Rede</text>
-                </g>
+                {/* chamadas */}
+                <Callout anchor={ANCHORS.solar} labelY={40} x={150} value={offline ? '—' : formatKw(power)} label="Solar" />
+                <Callout
+                    anchor={ANCHORS.house}
+                    labelY={40}
+                    x={600}
+                    value={houseKw != null && !offline ? formatKw(houseKw) : '—'}
+                    label={houseKw != null ? 'Casa (estimado)' : 'Casa'}
+                    muted={houseKw == null}
+                />
+                <Callout anchor={ANCHORS.inverter} labelY={462} x={150} value={todayKwh != null && !offline ? formatKwh(todayKwh) : '—'} label="Inversor · hoje" />
+                <Callout
+                    anchor={ANCHORS.grid}
+                    labelY={462}
+                    x={690}
+                    value={gridKw != null && !offline ? formatKw(gridKw) : '—'}
+                    label={gridKw != null ? 'Rede (estimado)' : 'Rede'}
+                    muted={gridKw == null}
+                />
             </svg>
 
-            <p id={`${uid}-note`} className="border-t border-border/60 px-4 py-2.5 text-[11px] leading-relaxed text-muted-foreground sm:px-5">
-                A potência vem do inversor. A divisão entre casa e rede é ilustrativa: o app ainda não mede consumo e injeção separadamente.
+            <p className="relative z-10 border-t border-border/60 px-4 py-2.5 text-xs text-muted-foreground sm:px-5">
+                {share != null
+                    ? `A potência vem do inversor. A divisão entre casa e rede usa o autoconsumo do último ciclo da fatura (${Math.round(share * 100)}% usado direto na casa).`
+                    : 'A potência vem do inversor. A divisão entre casa e rede aparece quando houver fatura com o ciclo de leitura calculado.'}
             </p>
         </section>
     );

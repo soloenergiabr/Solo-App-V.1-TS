@@ -75,7 +75,7 @@ export class FaturapiAdminService {
                 },
             }),
             this.prisma.faturapiConnection.findMany({
-                select: { faturapiConnectionId: true, client: { select: { id: true, name: true } } },
+                select: { faturapiConnectionId: true, origin: true, reviewedAt: true, client: { select: { id: true, name: true } } },
             }),
         ]);
 
@@ -86,6 +86,9 @@ export class FaturapiAdminService {
             byClientNumber.set(unit.clientNumber, [...(byClientNumber.get(unit.clientNumber) ?? []), unit]);
         }
         const connectionClients = new Map(linkedConnections.map((c) => [c.faturapiConnectionId, c.client]));
+        const awaitingReview = new Set(linkedConnections
+            .filter((c) => c.origin === 'client' && !c.reviewedAt)
+            .map((c) => c.faturapiConnectionId));
 
         return {
             balance: balance.data,
@@ -105,6 +108,7 @@ export class FaturapiAdminService {
             connections: (connections.data ?? []).map((connection) => ({
                 connection,
                 client: connectionClients.get(connection.id) ?? null,
+                awaitingReview: awaitingReview.has(connection.id),
             })),
             extractions: extractions.data?.data ?? [],
             events,
@@ -218,11 +222,26 @@ export class FaturapiAdminService {
         return { connections, units, plants };
     }
 
-    async createConnection(clientId: string, input: { source: 'pessoa' | 'empresa'; credentials: FaturapiCredentials }) {
+    /**
+     * Cria a conexao na Faturapi. `origin: 'client'` = o proprio cliente conectou pelo app:
+     * as UCs descobertas so passam a ser monitoradas depois que o admin aprova.
+     * As credenciais vao direto para a Faturapi (que as guarda criptografadas); o app nao as grava.
+     */
+    async createConnection(
+        clientId: string,
+        input: { source: 'pessoa' | 'empresa'; credentials: FaturapiCredentials },
+        origin: 'admin' | 'client' = 'admin',
+    ) {
         await this.requireClient(clientId);
         const connection = await this.faturapi.createConnection(input);
         return this.prisma.faturapiConnection.create({
-            data: { faturapiConnectionId: connection.id, clientId, ...connectionToRecord(connection) },
+            data: {
+                faturapiConnectionId: connection.id,
+                clientId,
+                origin,
+                reviewedAt: origin === 'admin' ? new Date() : null,
+                ...connectionToRecord(connection),
+            },
         });
     }
 
@@ -312,6 +331,12 @@ export class FaturapiAdminService {
             const found = discovered.get(uc)!;
             if (found.monitored && found.unitId) unitByUc.set(uc, { id: found.unitId, status: 'active' });
         }
+
+        // Aprovar UCs de uma conexao pedida pelo cliente conta como revisao do admin.
+        await this.prisma.faturapiConnection.updateMany({
+            where: { faturapiConnectionId, reviewedAt: null },
+            data: { reviewedAt: new Date() },
+        });
 
         return this.prisma.$transaction(input.ucs.map((uc) => {
             const unit = unitByUc.get(uc);

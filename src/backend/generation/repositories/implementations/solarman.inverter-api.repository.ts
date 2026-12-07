@@ -108,6 +108,11 @@ export class SolarmanInverterApiRepository extends InverterApiRepository {
         }
     }
 
+    override async getLastDataAt(): Promise<Date | null> {
+        const station = await this.findStation()
+        return station.lastUpdateTime ? new Date(station.lastUpdateTime * 1000) : null
+    }
+
     async getGenerationByDay(): Promise<number> {
         return this.todayEnergyKwh(await this.findStation())
     }

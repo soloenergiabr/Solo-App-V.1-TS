@@ -605,9 +605,17 @@ model EnergyBill {
   paymentStatus BillPaymentStatus @default(a_pagar)
   dueDate       DateTime?         @db.Date
   paidAt        DateTime?
+  /// Quem confirmou o pagamento: manual | admin | faturapi_webhook | faturapi_paid_flag | next_invoice
+  paymentSource String?
   amountDue     Decimal?          @db.Decimal(14, 2)
   pixCode       String?
   barcode       String?
+
+  // Balanço energético do ciclo de leitura (geração do inversor x fatura)
+  selfConsumptionKwh Decimal? @db.Decimal(14, 4) // Geração consumida direto na casa (geração - injetada)
+  realSavings        Decimal? @db.Decimal(14, 2) // Compensação na fatura + autoconsumo x tarifa efetiva
+  /// Detalhes do cálculo: geração, injetada (e de onde veio), tarifa efetiva, cobertura de dias
+  energyBalance      Json?
 
   // Faturapi
   faturapiInvoiceId String? @unique
@@ -806,6 +814,10 @@ model FaturapiConnection {
   credentialsHint      String?
   lastSyncAt           DateTime?
   lastError            Json?
+  /// admin | client — conexão criada pelo próprio cliente no app aguarda aprovação do admin
+  origin               String    @default("admin")
+  /// Quando o admin revisou a conexão pedida pelo cliente (aprovou as UCs)
+  reviewedAt           DateTime?
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
 

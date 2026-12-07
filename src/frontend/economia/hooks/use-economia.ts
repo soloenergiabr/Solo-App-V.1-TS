@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useAuthenticatedApi } from '@/frontend/auth/hooks/useAuthenticatedApi'
 import type { AccountBill } from '@/shared/controle/types'
 
-export function useEconomia(params: { year?: number; month?: number }) {
+export function useEconomia(params: { year?: number | 'all'; month?: number }) {
     const api = useAuthenticatedApi()
     const [bills, setBills] = useState<AccountBill[] | null>(null)
     const [isLoading, setIsLoading] = useState(false)

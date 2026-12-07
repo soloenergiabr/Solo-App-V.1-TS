@@ -345,3 +345,48 @@ describe('ProcessFaturapiEventUseCase', () => {
         expect(prisma.consumerUnit.updateMany).not.toHaveBeenCalled()
     })
 })
+
+describe('payment.paid', () => {
+    function setup(bill: unknown, invoiceFromApi?: unknown) {
+        const prisma = makePrisma() as any
+        prisma.energyBill.findUnique = vi.fn()
+            .mockResolvedValueOnce(bill) // por faturapiInvoiceId
+            .mockResolvedValue(bill)
+        prisma.energyBill.update = vi.fn()
+        const faturapi = { downloadPdf: vi.fn(), getInvoice: vi.fn().mockResolvedValue(invoiceFromApi) }
+        const useCase = new ProcessFaturapiEventUseCase(...([prisma, faturapi] as unknown as UseCaseArgs))
+        return { prisma, faturapi, useCase }
+    }
+
+    beforeEach(() => mockEmit.mockReset())
+
+    it('marks the bill paid by invoice id and notifies', async () => {
+        const { prisma, useCase } = setup({ id: 'bill-1', clientId: 'client-1', paymentStatus: 'a_pagar' })
+        await useCase.execute(event('payment.paid', { invoice: { id: 'inv_1' }, paidAt: '2026-10-20T10:00:00Z' }))
+        expect(prisma.energyBill.update).toHaveBeenCalledWith({
+            where: { id: 'bill-1' },
+            data: { paymentStatus: 'paga', paidAt: new Date('2026-10-20T10:00:00Z'), paymentSource: 'faturapi_webhook' },
+        })
+        expect(mockEmit).toHaveBeenCalledWith(EventType.BILL_PAID, expect.objectContaining({ billId: 'bill-1' }))
+    })
+
+    it('falls back to UC + reference month (fetching the invoice when only the id comes)', async () => {
+        const { prisma, faturapi, useCase } = setup(null, { uc: '7604645', referenceMonth: '09/2026' })
+        prisma.energyBill.findUnique = vi.fn()
+            .mockResolvedValueOnce(null)
+            .mockResolvedValueOnce({ id: 'bill-9', clientId: 'client-1', paymentStatus: 'vencida' })
+        await useCase.execute(event('payment.paid', { payment: { invoiceId: 'inv_x' } }))
+        expect(faturapi.getInvoice).toHaveBeenCalledWith('inv_x')
+        expect(prisma.energyBill.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'bill-9' } }))
+    })
+
+    it('is a no-op for bills already paid and fails (for reprocessing) when the bill is unknown', async () => {
+        const paid = setup({ id: 'bill-1', clientId: 'client-1', paymentStatus: 'paga' })
+        await paid.useCase.execute(event('payment.paid', { invoiceId: 'inv_1' }))
+        expect(paid.prisma.energyBill.update).not.toHaveBeenCalled()
+
+        const unknown = setup(null, { uc: '999', referenceMonth: '09/2026' })
+        unknown.prisma.consumerUnit.findMany = vi.fn().mockResolvedValue([])
+        await expect(unknown.useCase.execute(event('payment.paid', { invoiceId: 'inv_404' }))).rejects.toThrow(/não encontrada/)
+    })
+})

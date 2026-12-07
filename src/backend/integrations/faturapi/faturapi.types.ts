@@ -179,7 +179,8 @@ export type FaturapiEventType =
     | 'unit.overdue'
     | 'unit.credentials_invalid'
     | 'connection.synced'
-    | 'connection.failed';
+    | 'connection.failed'
+    | 'payment.paid';
 
 export interface FaturapiWebhookEvent<TData = Record<string, unknown>> {
     id: string;
@@ -204,4 +205,18 @@ export interface UnitCredentialsInvalidData {
 
 export interface ConnectionEventData {
     connection: FaturapiConnection;
+}
+
+/**
+ * payment.paid (evento novo, ainda fora da documentação pública): a forma exata do
+ * payload não é garantida, então todos os campos são opcionais e lidos com tolerância.
+ */
+export interface PaymentPaidData {
+    invoice?: Partial<FaturapiInvoice> & { paidAt?: string | null };
+    invoiceId?: string;
+    payment?: { invoiceId?: string; paidAt?: string | null; amount?: number | null; uc?: string; referenceMonth?: string };
+    uc?: string;
+    referenceMonth?: string;
+    paidAt?: string | null;
+    unit?: FaturapiUnit;
 }

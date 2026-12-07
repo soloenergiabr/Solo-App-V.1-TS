@@ -1,13 +1,11 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useEconomia } from './hooks/use-economia'
-import { aggregateEconomy } from './lib/aggregate'
-import { ContasAPagar } from './components/contas-a-pagar'
-import { AccountCard } from './components/account-card'
 import { RateioBar } from './components/rateio-bar'
-import { ConsolidadoSummary } from './components/consolidado-summary'
-import { CostBreakdown } from './components/cost-breakdown'
+import { BillingSummary, BillsByMonth, BillsByUnit, OpenBillsList, PeriodFilter } from './components/billing-overview'
+import { EnelConnectionCard } from './components/enel-connection-card'
+import { monthLabel } from './lib/group-bills'
 import { AddBillForm } from './components/add-bill-form'
 import { AddGenerationForm } from './components/add-generation-form'
 import { AnalyzeBillDialog } from './components/analyze-bill-dialog'
@@ -15,9 +13,9 @@ import { PageLayout, PageHeader, PageEmpty } from '@/components/ui/page-layout'
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAuthenticatedApi } from '@/frontend/auth/hooks/useAuthenticatedApi'
-import type { AccountBill, RateioSlice } from '@/shared/controle/types'
+import type { RateioSlice } from '@/shared/controle/types'
 
-type Tab = 'consolidado' | 'por-conta'
+type View = 'uc' | 'mes'
 
 interface EconomiaScreenProps {
     embedded?: boolean
@@ -25,11 +23,37 @@ interface EconomiaScreenProps {
 
 export function EconomiaScreen({ embedded = false }: EconomiaScreenProps) {
     const currentYear = new Date().getFullYear()
-    const [year] = useState(currentYear)
-    const [tab, setTab] = useState<Tab>('consolidado')
-    const [selectedId, setSelectedId] = useState<string | null>(null)
+    const [year, setYear] = useState<number | 'all'>(currentYear)
+    const [month, setMonth] = useState<number | null>(null)
+    const [view, setView] = useState<View>('uc')
 
-    const { bills, isLoading, error, refetch } = useEconomia({ year })
+    // Carrega todas as faturas uma vez; ano e mês filtram no próprio app (troca instantânea).
+    const { bills: allBills, isLoading, error, refetch } = useEconomia({ year: 'all' })
+    const bills = allBills
+
+    const years = useMemo(() => {
+        const set = new Set((allBills ?? []).map((b) => b.referenceYear))
+        set.add(currentYear)
+        return [...set].sort((a, b) => b - a)
+    }, [allBills, currentYear])
+
+    // Se o ano atual ainda não tem fatura, abre no ano mais recente que tem.
+    useEffect(() => {
+        if (!allBills?.length || year === 'all') return
+        if (!allBills.some((b) => b.referenceYear === year)) setYear(Math.max(...allBills.map((b) => b.referenceYear)))
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [allBills])
+
+    const yearBills = useMemo(
+        () => (allBills ?? []).filter((b) => year === 'all' || b.referenceYear === year),
+        [allBills, year],
+    )
+    const periodBills = useMemo(
+        () => (month == null ? yearBills : yearBills.filter((b) => b.referenceMonth === month)),
+        [yearBills, month],
+    )
+    const months = useMemo(() => [...new Set(yearBills.map((b) => b.referenceMonth))].sort((a, b) => a - b), [yearBills])
+    const periodLabel = year === 'all' ? 'todo o período' : month != null ? monthLabel(month, year, true) : String(year)
 
     const api = useAuthenticatedApi()
     const [rateioSlices, setRateioSlices] = useState<RateioSlice[]>([])
@@ -54,37 +78,10 @@ export function EconomiaScreen({ embedded = false }: EconomiaScreenProps) {
             })
     }, [api.isAuthenticated])
 
-    const consolidated = aggregateEconomy(bills ?? [])
-    const selected: AccountBill | undefined =
-        selectedId != null ? (bills ?? []).find((b) => b.id === selectedId) : undefined
 
     const actions = (
         <div className="flex flex-col items-stretch gap-2 sm:items-end">
             <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                <div className="flex items-center gap-1 rounded-xl border border-border/80 bg-muted/50 p-1 text-sm">
-                    <button
-                        onClick={() => setTab('consolidado')}
-                        className={
-                            'rounded-md px-3 py-1 transition-colors ' +
-                            (tab === 'consolidado'
-                                ? 'bg-card text-foreground font-semibold shadow-sm'
-                                : 'text-muted-foreground hover:text-foreground')
-                        }
-                    >
-                        Consolidado
-                    </button>
-                    <button
-                        onClick={() => setTab('por-conta')}
-                        className={
-                            'rounded-md px-3 py-1 transition-colors ' +
-                            (tab === 'por-conta'
-                                ? 'bg-card text-foreground font-semibold shadow-sm'
-                                : 'text-muted-foreground hover:text-foreground')
-                        }
-                    >
-                        Por conta
-                    </button>
-                </div>
                 <div className="grid w-full gap-2 sm:w-auto sm:grid-cols-2">
                     <div className="flex flex-col gap-1">
                         <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Conta de energia</span>
@@ -107,6 +104,7 @@ export function EconomiaScreen({ embedded = false }: EconomiaScreenProps) {
 
     const body = (
         <>
+            <EnelConnectionCard className="mb-4" />
             {/* Loading state */}
             {isLoading && (
                 <div className="space-y-4" aria-label="Carregando faturas">
@@ -135,47 +133,54 @@ export function EconomiaScreen({ embedded = false }: EconomiaScreenProps) {
                 />
             )}
 
-            {/* Content */}
+            {/* Conteúdo: resumo → em aberto → por UC / por mês → fatura */}
             {!isLoading && !error && bills && bills.length > 0 && (
                 <div className="space-y-4">
-                    {/* Contas a pagar — always visible */}
-                    <ContasAPagar bills={bills} />
+                    <PeriodFilter
+                        year={year}
+                        years={years}
+                        month={month}
+                        months={months}
+                        onYear={(y) => { setYear(y); setMonth(null) }}
+                        onMonth={setMonth}
+                    />
 
-                    {tab === 'consolidado' && (
-                        <div className="space-y-3">
-                            <ConsolidadoSummary data={consolidated} />
-                            {/* Wire rateio slices from credit-allocations */}
-                            <RateioBar slices={rateioSlices} />
+                    <BillingSummary
+                        bills={periodBills}
+                        allYearBills={yearBills}
+                        periodLabel={periodLabel}
+                        selectedMonth={month}
+                        onSelectMonth={setMonth}
+                        onShowOpen={() => document.getElementById('contas-em-aberto')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                    />
+
+                    <OpenBillsList bills={periodBills} onPaid={refetch} />
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+                        <h2 className="font-display font-semibold text-foreground">Suas contas</h2>
+                        <div className="flex items-center gap-1 rounded-xl border border-border/80 bg-muted/50 p-1 text-sm" role="tablist" aria-label="Agrupar contas">
+                            {([['uc', 'Por UC'], ['mes', 'Por mês']] as const).map(([value, label]) => (
+                                <button
+                                    key={value}
+                                    role="tab"
+                                    aria-selected={view === value}
+                                    onClick={() => setView(value)}
+                                    className={
+                                        'rounded-md px-3 py-1 transition-colors ' +
+                                        (view === value ? 'bg-card font-semibold text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')
+                                    }
+                                >
+                                    {label}
+                                </button>
+                            ))}
                         </div>
-                    )}
+                    </div>
 
-                    {tab === 'por-conta' && (
-                        <div className="space-y-4">
-                            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                                {bills.map((b) => (
-                                    <button
-                                        key={b.id}
-                                        type="button"
-                                        onClick={() =>
-                                            setSelectedId((prev) => (prev === b.id ? null : b.id))
-                                        }
-                                        className={
-                                            'text-left rounded-2xl transition-shadow ' +
-                                            (selectedId === b.id
-                                                ? 'ring-2 ring-primary'
-                                                : 'hover:ring-1 hover:ring-border')
-                                        }
-                                    >
-                                        <AccountCard bill={b} />
-                                    </button>
-                                ))}
-                            </div>
+                    {view === 'uc'
+                        ? <BillsByUnit key={`${year}-${month}`} bills={periodBills} onPaid={refetch} />
+                        : <BillsByMonth key={`${year}-${month}`} bills={periodBills} onPaid={refetch} />}
 
-                            {selected && (
-                                <CostBreakdown bill={selected} />
-                            )}
-                        </div>
-                    )}
+                    <RateioBar slices={rateioSlices} />
                 </div>
             )}
         </>
@@ -191,7 +196,7 @@ export function EconomiaScreen({ embedded = false }: EconomiaScreenProps) {
     }
 
     return (
-        <PageLayout header={<PageHeader title="Contas de energia" subtitle={`Contas registradas em ${year}`} actions={actions} />}>
+        <PageLayout header={<PageHeader title="Contas de energia" subtitle="Sua economia, por UC e por mês" actions={actions} />}>
             {body}
         </PageLayout>
     )

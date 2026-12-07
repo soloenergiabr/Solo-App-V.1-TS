@@ -273,7 +273,19 @@ export class SolplanetProInverterApiRepository extends InverterApiRepository {
         }
 
 
-        const loginResponse = await this.login(account, password)
+        // O login da Solplanet falha de forma intermitente (504 / resposta sem token):
+        // uma segunda tentativa após alguns segundos resolve na maioria das vezes.
+        let loginResponse
+        try {
+            loginResponse = await this.login(account, password)
+        } catch (error) {
+            await new Promise(resolve => setTimeout(resolve, 3000))
+            loginResponse = await this.login(account, password)
+        }
+        if (!(loginResponse.data?.result?.token ?? (loginResponse.data as any)?.token)) {
+            await new Promise(resolve => setTimeout(resolve, 3000))
+            loginResponse = await this.login(account, password)
+        }
         const loginData = loginResponse.data
 
         const token = loginData?.result?.token ?? (loginData as any)?.token

@@ -29,6 +29,31 @@ export interface AccountBill {
     publicLightingCost?: number | null
     tariffFlag?: string | null
     tariffFlagCost?: number | null
+    // Identificação da UC (número do cliente na distribuidora)
+    consumerUnitNumber?: string | null
+    // Como o pagamento foi confirmado (manual, admin, faturapi_webhook, faturapi_paid_flag, next_invoice)
+    paymentSource?: string | null
+    // Ciclo de leitura e balanço energético (geração do inversor x fatura)
+    readingPeriodFrom?: string | null
+    readingPeriodTo?: string | null
+    realSavings?: number | null
+    selfConsumptionKwh?: number | null
+    energyBalance?: BillEnergyBalance | null
+}
+
+export interface BillEnergyBalance {
+    status: 'ok' | 'insufficient_generation_data' | 'missing_reading_period'
+    generationKwh: number | null
+    coverageDays: number
+    billingDays: number
+    injectedKwh: number | null
+    injectedMethod: 'bill' | 'credits' | 'compensated_only' | null
+    selfConsumptionKwh: number | null
+    realConsumptionKwh: number | null
+    effectiveTariff: number | null
+    selfConsumptionValue: number | null
+    compensationValue: number
+    realSavings: number
 }
 
 export interface RateioSlice {

@@ -119,7 +119,8 @@ export class PrismaInverterRepository implements InverterRepository {
                 lastSyncAt: inverterModel.lastSyncAt,
                 lastSuccessfulSyncAt: inverterModel.lastSuccessfulSyncAt,
                 lastSyncStatus: inverterModel.lastSyncStatus,
-                lastSyncError: inverterModel.lastSyncError,
+                // Sync com sucesso limpa o erro antigo (undefined faria o Prisma manter a mensagem velha).
+                lastSyncError: inverterModel.lastSyncStatus === 'success' ? null : inverterModel.lastSyncError,
                 installedAt: inverterModel.installedAt,
                 commissionedAt: inverterModel.commissionedAt,
                 plantId: inverterModel.plantId,

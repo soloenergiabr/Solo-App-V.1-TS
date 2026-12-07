@@ -27,7 +27,7 @@ export type FaturapiOverview = {
         consumerUnit: { id: string; name: string | null; client: ClientRef } | null;
         candidates: Array<{ id: string; name: string | null; client: ClientRef }>;
     }>;
-    connections: Array<{ connection: FaturapiConnection; client: ClientRef | null }>;
+    connections: Array<{ connection: FaturapiConnection; client: ClientRef | null; awaitingReview?: boolean }>;
     extractions: FaturapiExtraction[];
     events: Array<{
         eventId: string;
@@ -42,7 +42,10 @@ export type FaturapiOverview = {
 export type ClientFaturapiOverview = {
     connections: Array<{
         id: string;
-        record: { faturapiConnectionId: string; status: string; source: string; credentialsHint: string | null };
+        record: {
+            faturapiConnectionId: string; status: string; source: string; credentialsHint: string | null;
+            origin?: string; reviewedAt?: string | null;
+        };
         connection: FaturapiConnection | null;
         error: string | null;
     }>;

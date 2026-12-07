@@ -310,7 +310,17 @@ export class GenerationService {
         return { results, errors, skipped };
     }
 
-    private async markSyncSuccess(inverter: InverterModel): Promise<void> {
+    /** Relê o inversor: o sync pode ter gravado campos (status/metadata do portal) depois da listagem. */
+    private async fresh(inverter: InverterModel): Promise<InverterModel> {
+        try {
+            return (await this.inverterRepository.findById(inverter.id)) ?? inverter;
+        } catch {
+            return inverter;
+        }
+    }
+
+    private async markSyncSuccess(listed: InverterModel): Promise<void> {
+        const inverter = await this.fresh(listed);
         const now = new Date();
         inverter.lastSyncAt = now;
         inverter.lastSuccessfulSyncAt = now;
@@ -319,7 +329,8 @@ export class GenerationService {
         await this.inverterRepository.update(inverter);
     }
 
-    private async markSyncError(inverter: InverterModel, message: string): Promise<void> {
+    private async markSyncError(listed: InverterModel, message: string): Promise<void> {
+        const inverter = await this.fresh(listed);
         inverter.lastSyncAt = new Date();
         inverter.lastSyncStatus = 'error';
         inverter.lastSyncError = message;
