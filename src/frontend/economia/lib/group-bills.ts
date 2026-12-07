@@ -121,7 +121,7 @@ export function monthLabel(month: number, year?: number, long = false): string {
 
 /** Nome curto e legível da UC: o endereço da Enel vem em caixa alta e com o número repetido no fim. */
 export function prettyUnitName(name: string): string {
-    const tokens = name.replace(/\.$/, '').trim().split(/\s+/).map((t) => (/^\d+$/.test(t) ? String(Number(t)) : t))
+    const tokens = name.trim().split(/\s+/).map((t) => t.replace(/\.$/, '')).filter(Boolean).map((t) => (/^\d+$/.test(t) ? String(Number(t)) : t))
     // "RUA X 00519 AP 603 00519" -> o número da casa se repete no fim: remove a repetição.
     const firstNumber = tokens.find((t) => /^\d+$/.test(t))
     if (tokens.length > 2 && firstNumber && tokens[tokens.length - 1] === firstNumber && tokens.indexOf(firstNumber) < tokens.length - 1) {

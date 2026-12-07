@@ -165,6 +165,7 @@ const getControleOverviewRoute = async (request: NextRequest): Promise<NextRespo
     const consumerUnits = await prisma.consumerUnit.findMany({
         where: {
             clientId,
+            deletedAt: null,
             ...(scope === 'all' ? {} : { id: { in: scope } }),
         },
     })
@@ -197,13 +198,30 @@ const getControleOverviewRoute = async (request: NextRequest): Promise<NextRespo
     const accounts = consumerUnits.map((cu) => ({
         id: cu.id,
         name: cu.name ?? cu.clientNumber ?? 'Conta',
+        clientNumber: cu.clientNumber ?? null,
+        isGenerator: cu.isGenerator,
         status: latestBillStatusByUnit.get(cu.id) ?? ('unknown' as const),
     }))
 
     // ── Live generation ───────────────────────────────────────────────────────
-    // liveGenerationKw defaults to 0 here; real-time inverter telemetry is
-    // sourced from the generation service and is out of scope for this read API.
-    const liveGenerationKw = 0
+    // Soma a última leitura em tempo real de cada inversor do cliente. O sync roda a
+    // cada 30 min, então uma leitura com mais de 45 min não conta como "agora".
+    const LIVE_WINDOW_MS = 45 * 60 * 1000
+    const liveReadings = await prisma.generationUnit.findMany({
+        where: {
+            generationUnitType: 'real_time',
+            deletedAt: null,
+            timestamp: { gte: new Date(Date.now() - LIVE_WINDOW_MS) },
+            inverter: { clientId, deletedAt: null },
+        },
+        orderBy: { timestamp: 'desc' },
+        select: { inverterId: true, power: true },
+    })
+    const latestPowerByInverter = new Map<string, number>()
+    for (const reading of liveReadings) {
+        if (!latestPowerByInverter.has(reading.inverterId)) latestPowerByInverter.set(reading.inverterId, reading.power)
+    }
+    const liveGenerationKw = [...latestPowerByInverter.values()].reduce((sum, kw) => sum + kw, 0)
 
     // ── Pending validation count ─────────────────────────────────────────────
     // Count bills with status = 'pending_review'

@@ -94,6 +94,6 @@ export interface ControleOverview {
         monthsActive: number
         co2AvoidedTons: number
     }
-    accounts: Array<{ id: string; name: string; status: 'ok' | 'warning' | 'critical' | 'unknown' }>
+    accounts: Array<{ id: string; name: string; clientNumber: string | null; isGenerator: boolean; status: 'ok' | 'warning' | 'critical' | 'unknown' }>
     liveGenerationKw: number
 }

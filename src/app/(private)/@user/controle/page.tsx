@@ -5,6 +5,7 @@ import { useControleOverview } from '@/frontend/controle/hooks/use-controle-over
 import { CockpitSummary } from '@/frontend/controle/cockpit-summary';
 import { OnboardingChecklist } from '@/frontend/controle/components/onboarding-checklist';
 import { LifetimeStrip } from '@/frontend/controle/components/lifetime-strip';
+import { UnitsPanel } from '@/frontend/controle/components/units-panel';
 import { PageHeader, PageLayout } from '@/components/ui/page-layout';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -13,12 +14,10 @@ import Link from 'next/link';
 import {
     PaybackGauge,
     MetricTile,
-    StatusRing,
     LiveBadge,
     formatBRL,
     formatKwh,
     formatKw,
-    type TelemetryStatus,
 } from '@/frontend/telemetry-kit';
 
 function ControlePage() {
@@ -126,18 +125,8 @@ function ControlePage() {
                                 co2AvoidedTons={overview.lifetime.co2AvoidedTons}
                             />
 
-                            {/* Per-account StatusRing strip */}
-                            {overview.accounts.length > 0 && (
-                                <div className="flex flex-wrap gap-4 rounded-2xl border bg-card p-4">
-                                    {overview.accounts.map((account) => (
-                                        <StatusRing
-                                            key={account.id}
-                                            label={account.name}
-                                            status={account.status as TelemetryStatus}
-                                        />
-                                    ))}
-                                </div>
-                            )}
+                            {/* Unidades consumidoras, agrupadas por papel e ordenadas por urgência */}
+                            <UnitsPanel accounts={overview.accounts} />
 
                             {/* Live generation peek card */}
                             <Link href="/dashboard" className="block">
