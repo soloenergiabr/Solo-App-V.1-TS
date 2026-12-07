@@ -65,20 +65,7 @@ export async function seedShowcase(prisma: PrismaClient) {
         } });
     }
 
-    const units = [
-        { name: 'Croa dos Cocos — UC geradora', clientNumber: '5764703', installationNumber: '66256221', isGenerator: true, city: 'Croa dos Cocos' },
-        { name: 'Casa Fortaleza (Grupo B)', clientNumber: '9007559', installationNumber: '60233841', isGenerator: false, city: 'Fortaleza' },
-    ];
-    for (const u of units) {
-        const existing = await prisma.consumerUnit.findFirst({ where: { clientId: client.id, name: u.name } });
-        if (existing) {
-            if (!existing.clientNumber) await prisma.consumerUnit.update({ where: { id: existing.id }, data: { clientNumber: u.clientNumber, installationNumber: u.installationNumber } });
-            continue;
-        }
-        await prisma.consumerUnit.create({ data: {
-            ...u, isConsumer: true, clientId: client.id, plantId: plant.id, distributor: 'Enel CE', state: 'CE',
-            accountHolder: 'Deda Studart', validationStatus: 'approved', status: 'active',
-        } });
-    }
+    // Unidades consumidoras não são recriadas aqui: este seed roda a cada deploy e recriava
+    // UCs que o admin removeu. As UCs do cliente são cadastradas e gerenciadas pelo painel.
     console.log('✅ Showcase: admin + Deda Studart (Croa dos Cocos) prontos');
 }
