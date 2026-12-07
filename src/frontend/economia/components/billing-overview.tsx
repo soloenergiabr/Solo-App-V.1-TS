@@ -319,6 +319,14 @@ export function EnergyBalancePanel({ bill }: { bill: AccountBill }) {
                 </p>
             )
         }
+        if (b?.status === 'inconsistent_injection' && b.generationKwh != null && b.injectedKwh != null) {
+            return (
+                <p className="rounded-xl border border-dashed p-3 text-xs text-muted-foreground">
+                    O inversor registrou {formatKwh(b.generationKwh)} neste ciclo, mas a Enel contabilizou cerca de {formatKwh(b.injectedKwh)} injetados.
+                    Com essa diferença não dá para separar o autoconsumo com segurança; a economia mostrada é a da compensação na fatura.
+                </p>
+            )
+        }
         return null
     }
     const self = b.selfConsumptionKwh ?? 0

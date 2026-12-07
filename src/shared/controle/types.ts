@@ -42,7 +42,7 @@ export interface AccountBill {
 }
 
 export interface BillEnergyBalance {
-    status: 'ok' | 'insufficient_generation_data' | 'missing_reading_period'
+    status: 'ok' | 'insufficient_generation_data' | 'missing_reading_period' | 'inconsistent_injection'
     generationKwh: number | null
     coverageDays: number
     billingDays: number

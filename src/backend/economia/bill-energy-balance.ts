@@ -18,6 +18,8 @@ import { Prisma, type PrismaClient } from '@/app/generated/prisma';
 
 export const LOCAL_TZ = 'America/Fortaleza';
 export const MIN_COVERAGE = 0.8;
+/** Injetada acima de geração × fator = ciclos desalinhados ou geração sub-medida: não calcula autoconsumo. */
+export const MAX_INJECTED_OVER_GENERATION = 1.05;
 
 export type InjectedMethod = 'bill' | 'credits' | 'compensated_only';
 
@@ -38,7 +40,7 @@ export interface BalanceInput {
 }
 
 export interface EnergyBalance {
-    status: 'ok' | 'insufficient_generation_data' | 'missing_reading_period';
+    status: 'ok' | 'insufficient_generation_data' | 'missing_reading_period' | 'inconsistent_injection';
     generationKwh: number | null;
     coverageDays: number;
     billingDays: number;
@@ -102,7 +104,17 @@ export function computeBalance(input: BalanceInput): EnergyBalance {
     const effectiveTariff = tariffFromCompensation ?? (teTusd > 0 ? teTusd : null);
     const tariffMethod = tariffFromCompensation != null ? 'compensation' : effectiveTariff != null ? 'te_tusd' : null;
 
-    // Injetar mais do que gerou é inconsistência de dados (ciclos desalinhados): autoconsumo 0.
+    // Injetar mais do que gerou é inconsistência de dados (ciclos desalinhados, geração sub-medida):
+    // mostra geração e injeção, mas não inventa autoconsumo zero.
+    if (injectedKwh != null && injectedKwh > generationKwh * MAX_INJECTED_OVER_GENERATION) {
+        return {
+            ...base,
+            status: 'inconsistent_injection',
+            generationKwh: round(generationKwh, 1),
+            injectedKwh: round(injectedKwh, 1),
+            injectedMethod,
+        };
+    }
     const selfConsumptionKwh = injectedKwh != null ? Math.max(0, generationKwh - Math.max(0, injectedKwh)) : null;
     const selfConsumptionValue = selfConsumptionKwh != null && effectiveTariff != null ? selfConsumptionKwh * effectiveTariff : null;
 
@@ -142,6 +154,43 @@ export function cycleDays(from: Date, to: Date): string[] {
 
 const num = (value: unknown): number | null => (value == null ? null : Number.isFinite(Number(value)) ? Number(value) : null);
 
+/**
+ * UC onde a usina está fisicamente ligada: a que distribui créditos no rateio; senão a única
+ * geradora; com várias geradoras sem rateio, a de maior saldo de créditos na última fatura.
+ */
+export async function findHostUnitId(prisma: PrismaClient, plantId: string): Promise<string | null> {
+    const units = await prisma.consumerUnit.findMany({
+        where: { plantId, deletedAt: null },
+        select: { id: true, isGenerator: true },
+    });
+    const ids = new Set(units.map((u) => u.id));
+    const allocations = await prisma.creditAllocation.findMany({
+        where: { plantId, isActive: true },
+        select: { fromId: true, toId: true },
+    });
+    const fromCount = new Map<string, number>();
+    for (const a of allocations) {
+        if (ids.has(a.fromId) && a.fromId !== a.toId) fromCount.set(a.fromId, (fromCount.get(a.fromId) ?? 0) + 1);
+    }
+    if (fromCount.size > 0) return [...fromCount.entries()].sort((a, b) => b[1] - a[1])[0][0];
+
+    const generators = units.filter((u) => u.isGenerator);
+    if (generators.length === 1) return generators[0].id;
+    if (generators.length === 0) return null;
+
+    let best: { id: string; credits: number } | null = null;
+    for (const g of generators) {
+        const last = await prisma.energyBill.findFirst({
+            where: { consumerUnitId: g.id },
+            orderBy: [{ referenceYear: 'desc' }, { referenceMonth: 'desc' }],
+            select: { currentCreditsKwh: true },
+        });
+        const credits = num(last?.currentCreditsKwh) ?? -1;
+        if (!best || credits > best.credits) best = { id: g.id, credits };
+    }
+    return best?.id ?? null;
+}
+
 /** Calcula e grava o balanço de uma fatura. */
 export async function computeBillEnergyBalance(prisma: PrismaClient, billId: string): Promise<EnergyBalance | null> {
     const bill = await prisma.energyBill.findUnique({ where: { id: billId }, include: { consumerUnit: true } });
@@ -169,8 +218,11 @@ export async function computeBillEnergyBalance(prisma: PrismaClient, billId: str
         status,
     });
 
-    // UC só consumidora: economia real = compensação.
+    // UC só consumidora, ou beneficiária da usina (não é onde ela está ligada): economia real = compensação.
+    // A geração da usina entra uma vez só, na UC hospedeira.
     if (!bill.consumerUnit?.isGenerator) return saveSimple(emptyBalance('ok'));
+    const hostUnitId = bill.plantId ? await findHostUnitId(prisma, bill.plantId) : null;
+    if (hostUnitId && hostUnitId !== bill.consumerUnitId) return saveSimple(emptyBalance('ok'));
     if (!bill.readingPeriodFrom || !bill.readingPeriodTo) return saveSimple(emptyBalance('missing_reading_period'));
 
     const days = cycleDays(bill.readingPeriodFrom, bill.readingPeriodTo);
