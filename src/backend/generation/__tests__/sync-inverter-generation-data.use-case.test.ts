@@ -100,4 +100,25 @@ describe('Sync Inverter Generation Data Use Case', () => {
         spy.mockRestore()
         vi.useRealTimers()
     })
+
+    it('mês = soma dos dias do mês e ano = soma dos meses (não o kWh de hoje)', async () => {
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date('2025-10-15T15:00:00.000Z'));
+        const spy = vi.spyOn(InverterApiFactory, 'create').mockReturnValue({
+            getRealTimeGeneration: async () => ({ power: 3, energy: 20 }),
+        } as unknown as InverterApiRepository)
+
+        await generationUnitRepository.create({ id: 'd1', power: 0, energy: 30, generationUnitType: 'day', inverterId: '1', timestamp: new Date('2025-10-13T15:00:00.000Z') })
+        await generationUnitRepository.create({ id: 'd2', power: 0, energy: 25, generationUnitType: 'day', inverterId: '1', timestamp: new Date('2025-10-14T15:00:00.000Z') })
+        await generationUnitRepository.create({ id: 'm9', power: 0, energy: 900, generationUnitType: 'month', inverterId: '1', timestamp: new Date('2025-09-15T12:00:00.000Z') })
+
+        await new SyncInverterGenerationDataUseCase(inverterRepository, generationUnitRepository).execute({ inverterId: '1' })
+
+        const units = await generationUnitRepository.findByInverterId('1')
+        const october = units.find(u => u.generationUnitType === 'month' && u.timestamp.getUTCMonth() === 9)
+        expect(october?.energy).toBe(75)
+        expect(units.find(u => u.generationUnitType === 'year')?.energy).toBe(975)
+        spy.mockRestore()
+        vi.useRealTimers()
+    })
 })

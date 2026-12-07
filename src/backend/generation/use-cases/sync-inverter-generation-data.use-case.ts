@@ -92,6 +92,21 @@ export class SyncInverterGenerationDataUseCase {
             unitsUpdated++;
         }
 
+        // Agregados: mês = soma dos dias do mês; ano = soma dos meses do ano. Nunca diminuem
+        // (preserva histórico importado/manual maior que os dias que temos no banco).
+        const todayEnergy = todayGeneration && this.wouldEraseAggregate(todayGeneration, energy) ? todayGeneration.energy : energy;
+        const sumEnergy = (units: GenerationUnitModel[]) => units.reduce((acc, unit) => acc + (Number(unit.energy) || 0), 0);
+        const otherDaysThisMonth = existingGenerations.filter(gen =>
+            gen.generationUnitType === 'day' && this.isSameMonth(gen.timestamp, now) && !this.isSameDay(gen.timestamp, now)
+        );
+        const existingMonth = existingGenerations.find(gen => gen.generationUnitType === 'month' && this.isSameMonth(gen.timestamp, now));
+        const monthEnergy = Math.max(sumEnergy(otherDaysThisMonth) + todayEnergy, existingMonth?.energy ?? 0);
+        const otherMonthsThisYear = existingGenerations.filter(gen =>
+            gen.generationUnitType === 'month' && this.isSameYear(gen.timestamp, now) && !this.isSameMonth(gen.timestamp, now)
+        );
+        const existingYear = existingGenerations.find(gen => gen.generationUnitType === 'year' && this.isSameYear(gen.timestamp, now));
+        const yearEnergy = Math.max(sumEnergy(otherMonthsThisYear) + monthEnergy, existingYear?.energy ?? 0);
+
         // 3. MENSAL - Cria se não existir este mês, atualiza se já existir
         const thisMonthGeneration = existingGenerations.find(gen =>
             gen.generationUnitType === 'month' &&
@@ -101,20 +116,20 @@ export class SyncInverterGenerationDataUseCase {
         if (!thisMonthGeneration) {
             const monthUnit = new GenerationUnitModel({
                 power,
-                energy,
+                energy: monthEnergy,
                 generationUnitType: 'month',
                 inverterId: inverter.id,
                 source: 'api_sync'
             });
             await this.generationUnitRepository.create(monthUnit);
             unitsCreated++;
-        } else if (this.wouldEraseAggregate(thisMonthGeneration, energy)) {
+        } else if (this.wouldEraseAggregate(thisMonthGeneration, monthEnergy)) {
             // Provedor sem dado: mantém o agregado que já existe.
         } else {
             const updatedMonthUnit = new GenerationUnitModel({
                 id: thisMonthGeneration.id,
                 power,
-                energy,
+                energy: monthEnergy,
                 generationUnitType: 'month',
                 inverterId: inverter.id
             });
@@ -131,20 +146,20 @@ export class SyncInverterGenerationDataUseCase {
         if (!thisYearGeneration) {
             const yearUnit = new GenerationUnitModel({
                 power,
-                energy,
+                energy: yearEnergy,
                 generationUnitType: 'year',
                 inverterId: inverter.id,
                 source: 'api_sync'
             });
             await this.generationUnitRepository.create(yearUnit);
             unitsCreated++;
-        } else if (this.wouldEraseAggregate(thisYearGeneration, energy)) {
+        } else if (this.wouldEraseAggregate(thisYearGeneration, yearEnergy)) {
             // Provedor sem dado: mantém o agregado que já existe.
         } else {
             const updatedYearUnit = new GenerationUnitModel({
                 id: thisYearGeneration.id,
                 power,
-                energy,
+                energy: yearEnergy,
                 generationUnitType: 'year',
                 inverterId: inverter.id
             });

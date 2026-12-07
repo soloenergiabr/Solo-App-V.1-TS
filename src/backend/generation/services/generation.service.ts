@@ -3,6 +3,7 @@ import { GenerationUnitRepository } from "../repositories/generation-unit.reposi
 import { InverterService } from "./inverter.service";
 import { GenerationAnalyticsService } from "./generation-analytics.service";
 import { InverterModel } from "../models/inverter.model";
+import { solarmanMinSyncIntervalMs } from "../repositories/implementations/solarman.inverter-api.repository";
 
 // Types for the orchestrator service
 import type {
@@ -56,9 +57,16 @@ import { UserContext } from "@/backend/auth/models/user-context.model";
  * Providers not listed here are synced on every call.
  * Hoymiles uses a reverse-engineered unofficial API — 15 min avoids rate limiting.
  */
-const PROVIDER_MIN_SYNC_INTERVAL_MS: Record<string, number> = {
+const PROVIDER_MIN_SYNC_INTERVAL_MS: Record<string, number | (() => number)> = {
     hoymiles: 15 * 60 * 1000,
+    // Solarman (API interna do portal): 30 min de dia, 2 h à noite.
+    solarman: solarmanMinSyncIntervalMs,
 };
+
+function resolveMinSyncInterval(provider: string): number | undefined {
+    const value = PROVIDER_MIN_SYNC_INTERVAL_MS[provider];
+    return typeof value === 'function' ? value() : value;
+}
 
 /**
  * Main orchestrator service that coordinates between specialized services
@@ -249,7 +257,7 @@ export class GenerationService {
 
         for (const inverter of inverters) {
             try {
-                const minInterval = PROVIDER_MIN_SYNC_INTERVAL_MS[inverter.provider];
+                const minInterval = resolveMinSyncInterval(inverter.provider);
                 if (minInterval) {
                     const units = await this.generationUnitRepository.findByInverterId(inverter.id);
                     const latest = units.length > 0 ? units.reduce((latest, current) => current.timestamp > latest.timestamp ? current : latest) : null;
@@ -285,7 +293,7 @@ export class GenerationService {
 
         for (const inverter of inverters) {
             try {
-                const minInterval = PROVIDER_MIN_SYNC_INTERVAL_MS[inverter.provider];
+                const minInterval = resolveMinSyncInterval(inverter.provider);
                 if (minInterval) {
                     const units = await this.generationUnitRepository.findByInverterId(inverter.id);
                     const latest = units.length > 0 ? units.reduce((latest, current) => current.timestamp > latest.timestamp ? current : latest) : null;
