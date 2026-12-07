@@ -121,4 +121,32 @@ describe('Sync Inverter Generation Data Use Case', () => {
         spy.mockRestore()
         vi.useRealTimers()
     })
+
+    it('grava a curva do dia do provedor como pontos real_time, sem duplicar e sem inventar energia em lacunas', async () => {
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date('2025-10-15T15:00:00.000Z'));
+        const t = (hhmm: string) => new Date(`2025-10-15T${hhmm}:00.000Z`)
+        const spy = vi.spyOn(InverterApiFactory, 'create').mockReturnValue({
+            getRealTimeGeneration: async () => ({ power: 4, energy: 9 }),
+            getIntradayCurve: async () => [
+                { timestamp: t('12:00'), powerKw: 2 },
+                { timestamp: t('12:30'), powerKw: 4 },   // 30 min: (2+4)/2*0.5 = 1.5 kWh
+                { timestamp: t('14:00'), powerKw: 4 },   // lacuna de 1h30: não soma
+                { timestamp: t('16:00'), powerKw: 9 },   // futuro: ignorado
+            ],
+        } as unknown as InverterApiRepository)
+        const useCase = new SyncInverterGenerationDataUseCase(inverterRepository, generationUnitRepository)
+
+        await useCase.execute({ inverterId: '1' })
+        vi.setSystemTime(new Date('2025-10-15T15:30:00.000Z'));
+        await useCase.execute({ inverterId: '1' })
+
+        const curve = (await generationUnitRepository.findByInverterId('1')).filter(u => u.source === 'api_curve')
+            .sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime())
+        expect(curve.map(u => [u.timestamp.toISOString().slice(11, 16), u.power, u.energy])).toEqual([
+            ['12:00', 2, 0], ['12:30', 4, 1.5], ['14:00', 4, 1.5],
+        ])
+        spy.mockRestore()
+        vi.useRealTimers()
+    })
 })

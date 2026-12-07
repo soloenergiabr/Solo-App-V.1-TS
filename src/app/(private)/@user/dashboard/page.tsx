@@ -1,7 +1,7 @@
 'use client';
 
 import { withAuth } from '@/frontend/auth/contexts/auth-context';
-import { chartLabel, useGenerationDashboard, type DashboardAnalytics, type DashboardFilters } from '@/frontend/generation/hooks/use-generation-dashboard';
+import { useGenerationDashboard, type DashboardAnalytics, type DashboardFilters } from '@/frontend/generation/hooks/use-generation-dashboard';
 import { PeriodTabs } from '@/frontend/generation/components/dashboard/period-tabs';
 import { InvertersTable } from '@/frontend/generation/components/dashboard/inverters-table';
 import { InvertersComparisonChart } from '@/frontend/generation/components/dashboard/inverters-comparison-chart';
@@ -12,12 +12,12 @@ import { Button } from "@/components/ui/button";
 import { AlertCircle, Filter, Zap, Activity, TrendingUp, Database } from "lucide-react";
 import { PageHeader, PageLayout } from '@/components/ui/page-layout';
 import { EfficiencyGauge } from '@/frontend/generation/components/dashboard/efficiency-gauge';
-import { EnergyFlowDiagram } from '@/frontend/generation/components/dashboard/energy-flow-diagram';
+import { EnergyHomeScene } from '@/frontend/generation/components/dashboard/energy-home-scene';
+import { GenerationChart } from '@/frontend/generation/components/dashboard/generation-chart';
 import { ExportMenu, downloadCsv } from '@/frontend/lib/export';
 import { format } from 'date-fns';
 import {
     MetricTile,
-    GlowChart,
     LiveBadge,
     StatusRing,
     formatKwh,
@@ -83,11 +83,6 @@ function GenerationDashboardPage() {
             : [analytics.overview.totalEnergy, analytics.overview.averagePower, analytics.overview.peakPower, analytics.overview.totalDataPoints].some((value) => value > 0)
         : false;
 
-    const chartData = (analytics?.timeSeries ?? []).map((point) => ({
-        label: chartLabel(point.timestamp, periodType),
-        energia: point.energy,
-        potencia: point.power,
-    }));
     const latestReading = analytics?.timeSeries.length
         ? analytics.timeSeries[analytics.timeSeries.length - 1]
         : undefined;
@@ -169,11 +164,14 @@ function GenerationDashboardPage() {
                                 </Alert>
                             )}
 
-                            {/* Indicador ao vivo */}
+                            {/* Cena animada: a energia saindo dos painéis para a casa e a rede */}
                             {isRealTime && (
-                                <div className="flex justify-end">
-                                    <LiveBadge label="tempo real" />
-                                </div>
+                                <EnergyHomeScene
+                                    powerKw={analytics.overview.totalPower}
+                                    todayKwh={analytics.overview.totalEnergy}
+                                    referenceKw={analytics.overview.peakPower}
+                                    lastUpdated={latestReading?.timestamp}
+                                />
                             )}
 
                             {/* Evita transformar um período sem leituras em vários indicadores zerados. */}
@@ -276,12 +274,6 @@ function GenerationDashboardPage() {
                                 </div>
                             )}
 
-                            {isRealTime && (
-                                <EnergyFlowDiagram
-                                    powerKw={analytics.overview.totalPower}
-                                    lastUpdated={latestReading?.timestamp}
-                                />
-                            )}
 
                             {/* Tabs de Período */}
                             <PeriodTabs
@@ -318,22 +310,14 @@ function GenerationDashboardPage() {
                                 </div>
                                 <p className="text-sm text-muted-foreground" data-testid="period-summary">
                                     {isRealTime
-                                        ? `${chartData.length} pontos em janelas de 5 min${latestReadingTime ? ` · última às ${latestReadingTime}` : ''}. Sincronização automática a cada 15 min com o painel aberto; sem interpolar lacunas.`
+                                        ? `Curva do inversor em pontos de até 5 min${latestReadingTime ? ` · última leitura às ${latestReadingTime}` : ''}. Sincronização a cada 30 min; lacunas não são interpoladas.`
                                         : periodSummary(periodType, analytics)}
                                 </p>
-                                <GlowChart
-                                    mode={isRealTime ? 'line' : 'bar'}
-                                    bars={!isRealTime}
-                                    data={chartData}
-                                    dataKey={isRealTime ? 'potencia' : 'energia'}
-                                    xKey="label"
-                                    valueLabel={isRealTime ? 'Potência' : 'Energia'}
-                                    unitLabel={isRealTime ? 'kW' : 'kWh'}
+                                <GenerationChart
+                                    points={analytics.timeSeries}
+                                    periodType={periodType}
+                                    day={filters.currentDate}
                                     periodLabel={getCurrentPeriodLabel()}
-                                    showLegend
-                                    valueFormatter={(value) =>
-                                        isRealTime ? formatKw(value) : formatKwh(value)
-                                    }
                                 />
                             </div>
 

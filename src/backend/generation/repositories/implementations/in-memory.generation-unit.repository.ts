@@ -10,6 +10,21 @@ export class InMemoryGenerationUnitRepository implements GenerationUnitRepositor
         return Promise.resolve()
     }
 
+    createManyIgnoringDuplicates(generationUnits: GenerationUnitModel[]): Promise<number> {
+        let inserted = 0
+        for (const unit of generationUnits) {
+            const exists = unit.providerRecordId && this.generationUnits.some(existing =>
+                existing.inverterId === unit.inverterId &&
+                existing.generationUnitType === unit.generationUnitType &&
+                existing.providerRecordId === unit.providerRecordId)
+            if (!exists) {
+                this.generationUnits.push(unit)
+                inserted++
+            }
+        }
+        return Promise.resolve(inserted)
+    }
+
     deleteAll(): Promise<void> {
         this.generationUnits = []
         return Promise.resolve()

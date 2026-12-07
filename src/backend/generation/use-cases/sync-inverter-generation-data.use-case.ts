@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { InverterApiFactory } from "../repositories/inverter-api.factory";
+import { InverterApiRepository } from "../repositories/inverter-api.repository";
 import { InverterRepository } from "../repositories/inverter.repository";
 import { GenerationUnitRepository } from "../repositories/generation-unit.repository";
 import { GenerationUnitModel } from "../models/generation-unit.model";
@@ -61,6 +62,9 @@ export class SyncInverterGenerationDataUseCase {
         });
         await this.generationUnitRepository.create(realTimeUnit);
         unitsCreated++;
+
+        // 1b. CURVA DO DIA - pontos de 5–10 min do provedor entre dois syncs (idempotente).
+        unitsCreated += await this.storeIntradayCurve(inverterApiRepository, inverter.id, now);
 
         // 2. DIÁRIO - Cria se não existir hoje, atualiza se já existir
         const todayGeneration = existingGenerations.find(gen =>
@@ -174,6 +178,43 @@ export class SyncInverterGenerationDataUseCase {
             unitsUpdated,
             message: `Successfully synced data for inverter ${inverter.id}. Created ${unitsCreated} units, updated ${unitsUpdated} units.`
         });
+    }
+
+    /**
+     * Grava a curva de potência do dia como leituras real_time (providerRecordId `curve:<ms>`),
+     * com a energia acumulada do dia integrada pela regra do trapézio. Falha na curva nunca
+     * derruba o sync: a leitura ao vivo já foi gravada.
+     */
+    private async storeIntradayCurve(api: InverterApiRepository, inverterId: string, now: Date): Promise<number> {
+        if (typeof api.getIntradayCurve !== 'function') return 0;
+        try {
+            const curve = (await api.getIntradayCurve(now))
+                .filter(point => point.timestamp.getTime() <= now.getTime() && Number.isFinite(point.powerKw));
+            if (curve.length === 0) return 0;
+
+            let cumulativeKwh = 0;
+            const units = curve.map((point, index) => {
+                if (index > 0) {
+                    const previous = curve[index - 1];
+                    const hours = (point.timestamp.getTime() - previous.timestamp.getTime()) / 3_600_000;
+                    // Lacunas grandes (logger offline) não viram energia inventada.
+                    if (hours > 0 && hours <= 0.5) cumulativeKwh += ((previous.powerKw + point.powerKw) / 2) * hours;
+                }
+                return new GenerationUnitModel({
+                    power: Math.max(0, point.powerKw),
+                    energy: Math.round(cumulativeKwh * 1000) / 1000,
+                    generationUnitType: 'real_time',
+                    inverterId,
+                    timestamp: point.timestamp,
+                    source: 'api_curve',
+                    providerRecordId: `curve:${point.timestamp.getTime()}`,
+                });
+            });
+            return await this.generationUnitRepository.createManyIgnoringDuplicates(units);
+        } catch (error) {
+            console.warn(`[sync] curva do dia indisponível para ${inverterId}:`, error instanceof Error ? error.message : error);
+            return 0;
+        }
     }
 
     /** Zero/vazio do provedor não pode apagar um agregado (dia/mês/ano) que já tem energia. */

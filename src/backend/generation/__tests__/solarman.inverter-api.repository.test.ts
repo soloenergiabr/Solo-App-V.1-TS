@@ -3,7 +3,6 @@ import { InverterModel } from '../models/inverter.model'
 import {
     SolarmanInverterApiRepository,
     resetSolarmanStateForTests,
-    solarmanMinSyncIntervalMs,
 } from '../repositories/implementations/solarman.inverter-api.repository'
 
 const { axiosRequest, axiosPost, axiosGet, isAxiosError } = vi.hoisted(() => ({
@@ -110,8 +109,17 @@ describe('SolarmanInverterApiRepository', () => {
         expect(axiosRequest).toHaveBeenCalledTimes(1)
     })
 
-    it('syncs every 30 min by day and every 2 h at night (Fortaleza)', () => {
-        expect(solarmanMinSyncIntervalMs(new Date('2026-12-06T15:00:00Z'))).toBe(30 * 60 * 1000) // 12h local
-        expect(solarmanMinSyncIntervalMs(new Date('2026-12-06T03:00:00Z'))).toBe(2 * 60 * 60 * 1000) // 00h local
+    it('returns the 5-min intraday curve in kW, sorted', async () => {
+        axiosRequest.mockResolvedValue({ data: { records: [
+            { dateTime: 1796488800, generationPower: 29092 },
+            { dateTime: 1796488500, generationPower: 27546 },
+            { dateTime: 0, generationPower: 1 },
+        ] } })
+        const curve = await new SolarmanInverterApiRepository(inverter()).getIntradayCurve(new Date('2026-12-05T15:00:00Z'))
+        expect(curve).toEqual([
+            { timestamp: new Date(1796488500 * 1000), powerKw: 27.546 },
+            { timestamp: new Date(1796488800 * 1000), powerKw: 29.092 },
+        ])
+        expect(axiosRequest.mock.calls[0][0]).toMatchObject({ params: { year: 2026, month: 12, day: 5 } })
     })
 })

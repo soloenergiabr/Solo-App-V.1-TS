@@ -53,13 +53,13 @@ describe('startGenerationSyncScheduler', () => {
     expect(syncFn).toHaveBeenCalledTimes(2)
   })
 
-  it('falls back to 15 minutes when the env value is not a usable number', async () => {
+  it('falls back to 30 minutes when the env value is not a usable number', async () => {
     process.env.GENERATION_SYNC_INTERVAL_MINUTES = 'not-a-number'
     const syncFn = vi.fn().mockResolvedValue({ results: [], errors: [], skipped: [] })
 
     startGenerationSyncScheduler(syncFn)
 
-    await vi.advanceTimersByTimeAsync(15 * 60 * 1000 - 1)
+    await vi.advanceTimersByTimeAsync(30 * 60 * 1000 - 1)
     expect(syncFn).not.toHaveBeenCalled()
 
     await vi.advanceTimersByTimeAsync(1)

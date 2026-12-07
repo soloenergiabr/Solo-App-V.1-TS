@@ -83,7 +83,7 @@ export interface DashboardAnalytics {
 }
 
 type TimeSeriesPoint = DashboardAnalytics['timeSeries'][number];
-export const GENERATION_AUTO_SYNC_INTERVAL_MS = 15 * 60 * 1000;
+export const GENERATION_AUTO_SYNC_INTERVAL_MS = 30 * 60 * 1000;
 const DASHBOARD_REFETCH_INTERVAL_MS = 60 * 1000;
 
 /** Semana de segunda a domingo que contém `date`. */

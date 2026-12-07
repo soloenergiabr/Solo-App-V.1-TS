@@ -1,6 +1,9 @@
 import { InverterModel } from "../models/inverter.model"
 import { ProviderPlant } from "../models/provider-plant.model"
 
+/** Ponto da curva de potência do dia informada pelo provedor. */
+export type IntradayPoint = { timestamp: Date, powerKw: number }
+
 export abstract class InverterApiRepository {
     constructor(protected data?: InverterModel) { }
 
@@ -21,4 +24,12 @@ export abstract class InverterApiRepository {
     abstract getGenerationByYear(): Promise<number>
     abstract getGenerationByInterval(): Promise<number>
     abstract listPlants(): Promise<ProviderPlant[]>
+
+    /**
+     * Curva de potência do dia (pontos de 5–10 min), quando o provedor expõe. Permite que um
+     * sync a cada 30 min grave todos os pontos intermediários. Padrão: sem curva.
+     */
+    async getIntradayCurve(_date: Date): Promise<IntradayPoint[]> {
+        return []
+    }
 }

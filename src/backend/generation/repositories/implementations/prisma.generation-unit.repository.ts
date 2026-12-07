@@ -32,6 +32,24 @@ export class PrismaGenerationUnitRepository implements GenerationUnitRepository 
         });
     }
 
+    async createManyIgnoringDuplicates(generationUnits: GenerationUnitModel[]): Promise<number> {
+        if (generationUnits.length === 0) return 0;
+        const result = await this.prisma.generationUnit.createMany({
+            data: generationUnits.map(unit => ({
+                id: unit.id,
+                power: unit.power,
+                energy: unit.energy,
+                generationUnitType: unit.generationUnitType,
+                inverterId: unit.inverterId,
+                timestamp: unit.timestamp,
+                source: unit.source,
+                providerRecordId: unit.providerRecordId,
+            })),
+            skipDuplicates: true,
+        });
+        return result.count;
+    }
+
     async findByInverterId(inverterId: string): Promise<GenerationUnitModel[]> {
         const generationUnits = await this.prisma.generationUnit.findMany({
             where: {

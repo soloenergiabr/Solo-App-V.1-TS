@@ -17,6 +17,7 @@ const mockInverterRepository: InverterRepository = {
 
 const mockGenerationUnitRepository: GenerationUnitRepository = {
     create: vi.fn(),
+    createManyIgnoringDuplicates: vi.fn(),
     findByInverterId: vi.fn(),
     findByInverterIds: vi.fn(),
     update: vi.fn(),

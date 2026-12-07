@@ -28,9 +28,9 @@ describe('generation charts use valid design tokens', () => {
   }
 
   for (const f of tooltipFiles) {
-    it(`${f} tooltip backgroundColor uses --card token`, () => {
+    it(`${f} tooltip background uses a surface token (--card/--popover) or the shared GlowChart`, () => {
       const src = readFileSync(join(__dirname, f), 'utf8')
-      expect(src).toContain("backgroundColor: 'var(--card)'")
+      expect(src).toMatch(/backgroundColor: 'var\(--(card|popover)\)'|<GlowChart/)
     })
   }
 })

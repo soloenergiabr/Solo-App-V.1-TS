@@ -17,8 +17,8 @@ const wrapper = ({ children }: { children: React.ReactNode }) =>
   React.createElement(QueryClientProvider, { client: new QueryClient() }, children)
 
 describe('useGenerationDashboard', () => {
-  it('uses a provider-safe quarter-hour cadence for live syncs', () => {
-    expect(GENERATION_AUTO_SYNC_INTERVAL_MS).toBe(15 * 60 * 1000)
+  it('uses the standard 30-minute cadence for live syncs', () => {
+    expect(GENERATION_AUTO_SYNC_INTERVAL_MS).toBe(30 * 60 * 1000)
   })
 
   beforeEach(() => {

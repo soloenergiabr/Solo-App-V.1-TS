@@ -3,7 +3,7 @@ import { PrismaInverterRepository } from "./repositories/implementations/prisma.
 import { PrismaGenerationUnitRepository } from "./repositories/implementations/prisma.generation-unit.repository"
 import prisma from "@/lib/prisma"
 
-const DEFAULT_INTERVAL_MINUTES = 15
+const DEFAULT_INTERVAL_MINUTES = 30
 let schedulerHandle: ReturnType<typeof setInterval> | undefined
 
 type SyncAllInvertersResult = Awaited<ReturnType<GenerationService["syncAllInvertersData"]>>
@@ -51,7 +51,7 @@ function defaultSyncAllInvertersData(): Promise<SyncAllInvertersResult> {
  * Só agenda quando GENERATION_SYNC_INTERVAL_MINUTES está definida no ambiente
  * — ausência da env significa "não agendar" (ativação explícita, tipicamente
  * só em produção). Quando definida mas não numérica/positiva, cai para o
- * intervalo padrão de 15 minutos.
+ * intervalo padrão de 30 minutos.
  */
 export function startGenerationSyncScheduler(
     syncAllInvertersData: SyncAllInvertersFn = defaultSyncAllInvertersData

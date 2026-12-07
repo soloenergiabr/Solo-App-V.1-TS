@@ -3,7 +3,6 @@ import { GenerationUnitRepository } from "../repositories/generation-unit.reposi
 import { InverterService } from "./inverter.service";
 import { GenerationAnalyticsService } from "./generation-analytics.service";
 import { InverterModel } from "../models/inverter.model";
-import { solarmanMinSyncIntervalMs } from "../repositories/implementations/solarman.inverter-api.repository";
 
 // Types for the orchestrator service
 import type {
@@ -53,19 +52,18 @@ import type {
 import { UserContext } from "@/backend/auth/models/user-context.model";
 
 /**
- * Minimum time (ms) between syncs per provider.
- * Providers not listed here are synced on every call.
- * Hoymiles uses a reverse-engineered unofficial API — 15 min avoids rate limiting.
+ * Cadência única de sincronização: 30 min para todos os provedores.
+ * O agendador roda a cada GENERATION_SYNC_INTERVAL_MINUTES (padrão 30) e o painel aberto
+ * também pede sync; um inversor sincronizado com sucesso há menos de 25 min (folga para o
+ * ciclo de 30 não escorregar para 60) é pulado. Entre dois syncs, a curva do dia do provedor
+ * (quando existe) preenche os pontos intermediários.
  */
-const PROVIDER_MIN_SYNC_INTERVAL_MS: Record<string, number | (() => number)> = {
-    hoymiles: 15 * 60 * 1000,
-    // Solarman (API interna do portal): 30 min de dia, 2 h à noite.
-    solarman: solarmanMinSyncIntervalMs,
-};
+export const GENERATION_SYNC_INTERVAL_MINUTES = 30;
+const MIN_SYNC_GAP_MS = (GENERATION_SYNC_INTERVAL_MINUTES - 5) * 60 * 1000;
 
-function resolveMinSyncInterval(provider: string): number | undefined {
-    const value = PROVIDER_MIN_SYNC_INTERVAL_MS[provider];
-    return typeof value === 'function' ? value() : value;
+function syncedRecently(inverter: InverterModel, now = Date.now()): boolean {
+    const last = inverter.lastSuccessfulSyncAt ? new Date(inverter.lastSuccessfulSyncAt).getTime() : 0;
+    return last > 0 && now - last < MIN_SYNC_GAP_MS;
 }
 
 /**
@@ -257,14 +255,9 @@ export class GenerationService {
 
         for (const inverter of inverters) {
             try {
-                const minInterval = resolveMinSyncInterval(inverter.provider);
-                if (minInterval) {
-                    const units = await this.generationUnitRepository.findByInverterId(inverter.id);
-                    const latest = units.length > 0 ? units.reduce((latest, current) => current.timestamp > latest.timestamp ? current : latest) : null;
-                    if (latest && latest.timestamp && (Date.now() - latest.timestamp.getTime()) < minInterval) {
-                        skipped.push(inverter.id);
-                        continue;
-                    }
+                if (syncedRecently(inverter)) {
+                    skipped.push(inverter.id);
+                    continue;
                 }
 
                 const result = await this.syncInverterData({ inverterId: inverter.id });
@@ -293,14 +286,9 @@ export class GenerationService {
 
         for (const inverter of inverters) {
             try {
-                const minInterval = resolveMinSyncInterval(inverter.provider);
-                if (minInterval) {
-                    const units = await this.generationUnitRepository.findByInverterId(inverter.id);
-                    const latest = units.length > 0 ? units.reduce((latest, current) => current.timestamp > latest.timestamp ? current : latest) : null;
-                    if (latest && latest.timestamp && (Date.now() - latest.timestamp.getTime()) < minInterval) {
-                        skipped.push(inverter.id);
-                        continue;
-                    }
+                if (syncedRecently(inverter)) {
+                    skipped.push(inverter.id);
+                    continue;
                 }
 
                 const result = await this.syncInverterData({ inverterId: inverter.id });

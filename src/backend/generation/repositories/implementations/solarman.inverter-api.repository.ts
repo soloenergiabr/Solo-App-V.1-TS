@@ -2,7 +2,7 @@ import axios, { AxiosRequestConfig } from "axios"
 import { createHash } from "node:crypto"
 import { InverterModel } from "../../models/inverter.model"
 import { ProviderPlant, ProviderPlantStatus } from "../../models/provider-plant.model"
-import { InverterApiRepository } from "../inverter-api.repository"
+import { InverterApiRepository, IntradayPoint } from "../inverter-api.repository"
 
 /**
  * Solarman Business (globalpro.solarmanpv.com) — API interna do portal de instalador.
@@ -88,24 +88,11 @@ export function resetSolarmanStateForTests(): void {
     lastRequestAt = 0
 }
 
-function isDaytime(timezone = DEFAULT_TIMEZONE, now = new Date()): boolean {
-    const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hour12: false, timeZone: timezone }).format(now))
-    return hour >= 6 && hour < 18
-}
-
-/**
- * Intervalo mínimo entre syncs dos inversores Solarman: 30 min de dia, 2 h à noite.
- * Usado pelo GenerationService para pular inversores sincronizados há pouco.
- */
-export function solarmanMinSyncIntervalMs(now = new Date()): number {
-    return isDaytime(DEFAULT_TIMEZONE, now) ? 30 * 60 * 1000 : 2 * 60 * 60 * 1000
-}
-
-/** Validade do snapshot da lista: um pouco menor que o intervalo de sync, para cada ciclo ver dado novo. */
+/** Validade do snapshot da lista: um pouco menor que o ciclo de sync (30 min), para cada ciclo ver dado novo. */
 function snapshotTtlMs(): number {
     const override = Number(process.env.SOLARMAN_LIST_CACHE_SECONDS)
     if (Number.isFinite(override) && override > 0) return override * 1000
-    return solarmanMinSyncIntervalMs() - 5 * 60 * 1000
+    return 25 * 60 * 1000
 }
 
 export class SolarmanInverterApiRepository extends InverterApiRepository {
@@ -147,6 +134,21 @@ export class SolarmanInverterApiRepository extends InverterApiRepository {
 
     async getGenerationByInterval(): Promise<number> {
         return this.livePowerKw(await this.findStation())
+    }
+
+    /** Curva de potência do dia em pontos de 5 min (1 chamada). Datas no fuso da usina. */
+    override async getIntradayCurve(date: Date): Promise<IntradayPoint[]> {
+        const [year, month, day] = new Intl.DateTimeFormat('en-CA', { timeZone: this.timezone() })
+            .format(date).split('-').map(Number)
+        const response = await this.request<{ records?: Array<{ dateTime?: number, generationPower?: number | null }> }>(
+            'GET',
+            `/maintain-s/history/power/${this.getProviderId()}/record`,
+            { params: { year, month, day } }
+        )
+        return (response?.records ?? [])
+            .filter(r => typeof r?.dateTime === 'number' && r.dateTime > 0)
+            .map(r => ({ timestamp: new Date(Number(r.dateTime) * 1000), powerKw: this.toNumber(r.generationPower) / 1000 }))
+            .sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime())
     }
 
     async listPlants(): Promise<ProviderPlant[]> {
