@@ -126,6 +126,24 @@ describe('AppSidebar', () => {
         expect(screen.queryByText('Solo Club')).toBeNull()
     })
 
+    it('mobile footer has a Sair button that logs out', () => {
+        const logout = vi.fn()
+        mockAuthContext.mockReturnValue({ user: { name: 'Cliente', roles: [] }, logout })
+        mockUseIsMobile.mockReturnValue(true)
+        render(<AppSidebar />, { wrapper: Wrapper })
+
+        fireEvent.click(screen.getByRole('button', { name: 'Sair' }))
+        expect(logout).toHaveBeenCalledTimes(1)
+    })
+
+    it('admin mobile footer also has Sair', () => {
+        mockAuthContext.mockReturnValue({ user: { name: 'Admin', roles: ['master'] }, logout: vi.fn() })
+        mockUseIsMobile.mockReturnValue(true)
+        render(<AppSidebar />, { wrapper: Wrapper })
+
+        expect(screen.getByRole('button', { name: 'Sair' })).toBeInTheDocument()
+    })
+
     it('master nav shows the approvals badge count from the approvals list query', async () => {
         mockAuthContext.mockReturnValue({
             user: { name: 'Admin', roles: ['master'] },

@@ -280,6 +280,19 @@ export function Sidebar({ items, sections, type, user, onLogout, logoSrc, onItem
                   </li>
                 )
               })}
+              <li className={`relative ${variant === "admin" ? "w-[76px] shrink-0" : "flex-1"}`}>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  aria-label="Sair"
+                  className="flex w-full flex-col items-center justify-center gap-1 rounded-lg px-2 py-2 text-muted-foreground transition-colors duration-150 outline-none hover:text-destructive focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                >
+                  <div className="flex size-4 items-center justify-center">
+                    <LogOut className="size-4 shrink-0" />
+                  </div>
+                  <p className="text-[10px] font-medium text-center leading-tight">Sair</p>
+                </button>
+              </li>
             </ul>
           </div>
         )
