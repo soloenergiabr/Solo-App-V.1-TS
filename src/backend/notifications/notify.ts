@@ -57,6 +57,15 @@ export function notificationEmail(title: string, body: string, url: string | nul
     return shell(escapeHtml(title), paragraphs + button)
 }
 
+/**
+ * Chave geral do envio externo (e-mail/WhatsApp) para clientes. "false" mantém a
+ * notificação registrada no app, mas não manda nada por e-mail nem WhatsApp.
+ * Alertas de admin (ADMIN_ALERT_EMAIL) não são afetados.
+ */
+export function outboundDeliveryEnabled(): boolean {
+    return process.env.CLIENT_NOTIFICATIONS_ENABLED !== 'false'
+}
+
 /** Evolution API. Sem configuracao ou sem telefone: pula (retorna false), sem erro. */
 export async function sendWhatsApp(phone: string | null | undefined, text: string): Promise<boolean> {
     const url = process.env.WHATSAPP_EVOLUTION_URL
@@ -116,28 +125,33 @@ export async function notify(input: NotifyInput): Promise<boolean> {
     const errors: string[] = []
     const url = absoluteLink(input.link)
 
+    // Alertas de admin seguem mesmo com o envio a clientes desligado.
+    const deliverExternally = !input.clientId || outboundDeliveryEnabled()
+
     try {
-        const client = input.clientId
-            ? await prisma.client.findUnique({ where: { id: input.clientId }, select: { email: true, phone: true } })
-            : null
-        const recipients = input.clientId ? (client?.email ? [client.email] : []) : adminEmails()
+        if (deliverExternally) {
+            const client = input.clientId
+                ? await prisma.client.findUnique({ where: { id: input.clientId }, select: { email: true, phone: true } })
+                : null
+            const recipients = input.clientId ? (client?.email ? [client.email] : []) : adminEmails()
 
-        const html = notificationEmail(input.title, input.body, url)
-        for (const to of recipients) {
-            try {
-                await sendMail({ to, subject: `${input.title} — Solo Energia`, html })
-                if (!channels.includes('email')) channels.push('email')
-            } catch (error) {
-                errors.push(`email: ${(error as Error).message}`)
+            const html = notificationEmail(input.title, input.body, url)
+            for (const to of recipients) {
+                try {
+                    await sendMail({ to, subject: `${input.title} — Solo Energia`, html })
+                    if (!channels.includes('email')) channels.push('email')
+                } catch (error) {
+                    errors.push(`email: ${(error as Error).message}`)
+                }
             }
-        }
 
-        if (client) {
-            try {
-                const text = [`*${input.title}*`, input.body, url].filter(Boolean).join('\n\n')
-                if (await sendWhatsApp(client.phone, text)) channels.push('whatsapp')
-            } catch (error) {
-                errors.push(`whatsapp: ${(error as Error).message}`)
+            if (client) {
+                try {
+                    const text = [`*${input.title}*`, input.body, url].filter(Boolean).join('\n\n')
+                    if (await sendWhatsApp(client.phone, text)) channels.push('whatsapp')
+                } catch (error) {
+                    errors.push(`whatsapp: ${(error as Error).message}`)
+                }
             }
         }
     } catch (error) {

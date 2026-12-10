@@ -167,6 +167,22 @@ describe('notify', () => {
         expect(fetchMock).not.toHaveBeenCalled()
     })
 
+    it('CLIENT_NOTIFICATIONS_ENABLED=false registra no app sem e-mail nem WhatsApp', async () => {
+        vi.stubEnv('CLIENT_NOTIFICATIONS_ENABLED', 'false')
+        vi.stubEnv('WHATSAPP_PROVIDER', 'evolution')
+        vi.stubEnv('WHATSAPP_EVOLUTION_URL', 'https://evo.example.com/')
+        vi.stubEnv('WHATSAPP_EVOLUTION_API_KEY', 'k')
+        vi.stubEnv('WHATSAPP_EVOLUTION_INSTANCE', 'solo')
+        const fetchMock = vi.fn()
+        vi.stubGlobal('fetch', fetchMock)
+
+        await notify(input)
+
+        expect(mockSendMail).not.toHaveBeenCalled()
+        expect(fetchMock).not.toHaveBeenCalled()
+        expect(mockUpdate.mock.calls[0][0].data).toEqual({ channels: ['in_app'], error: null })
+    })
+
     it('alerta de admin vai para ADMIN_ALERT_EMAIL', async () => {
         vi.stubEnv('ADMIN_ALERT_EMAIL', 'a@solo.com, b@solo.com')
         await notify({ ...input, clientId: null, type: 'admin_alert' })
