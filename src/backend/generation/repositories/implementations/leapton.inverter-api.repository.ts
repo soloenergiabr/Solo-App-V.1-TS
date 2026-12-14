@@ -163,6 +163,38 @@ export class LeaptonInverterApiRepository extends InverterApiRepository {
         return detail
     }
 
+    // ------------------------------------------------------------------ histórico (backfill)
+    // Só há energia por intervalo (getEnergyStatistics → epvT): 1 chamada por mês / por dia.
+    // Sem total por ano: o backfill parte da data de ativação. Nunca consulta datas futuras.
+
+    supportsHistory(): boolean {
+        return true
+    }
+
+    async getMonthlyHistory(year: number): Promise<Array<{ month: number, energyKwh: number }>> {
+        const today = this.today()
+        const out: Array<{ month: number, energyKwh: number }> = []
+        for (let month = 1; month <= 12; month++) {
+            if (year > today.year || (year === today.year && month > today.month)) break
+            const lastDay = year === today.year && month === today.month ? today.day : daysInMonth(year, month)
+            const energyKwh = await this.energyBetween(`${year}-${pad(month)}-01`, `${year}-${pad(month)}-${pad(lastDay)}`)
+            out.push({ month, energyKwh })
+        }
+        return out
+    }
+
+    async getDailyHistory(year: number, month: number): Promise<Array<{ day: number, energyKwh: number }>> {
+        const today = this.today()
+        if (year > today.year || (year === today.year && month > today.month)) return []
+        const lastDay = year === today.year && month === today.month ? today.day : daysInMonth(year, month)
+        const out: Array<{ day: number, energyKwh: number }> = []
+        for (let day = 1; day <= lastDay; day++) {
+            const date = `${year}-${pad(month)}-${pad(day)}`
+            out.push({ day, energyKwh: await this.energyBetween(date, date) })
+        }
+        return out
+    }
+
     private async energyBetween(beginDate: string, endDate: string): Promise<number> {
         const stats = await this.request<Record<string, unknown>>(
             '/api/report/energy/getEnergyStatistics',
@@ -378,4 +410,8 @@ function pad(n: number): string {
 
 function sleep(ms: number): Promise<void> {
     return new Promise(resolve => setTimeout(resolve, ms))
+}
+
+function daysInMonth(year: number, month: number): number {
+    return new Date(Date.UTC(year, month, 0)).getUTCDate()
 }
