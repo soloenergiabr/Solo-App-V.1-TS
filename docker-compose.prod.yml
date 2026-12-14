@@ -185,6 +185,9 @@ services:
       - LEAPTON_PASSWORD=${LEAPTON_PASSWORD:-}
       - LEAPTON_API_URL=${LEAPTON_API_URL:-}
 
+      # Solo Pro → Solo App (Sprint 9): token de serviço das rotas /api/integration/*
+      - SOLO_PRO_API_TOKEN=${SOLO_PRO_API_TOKEN:-}
+
       - AUXSOL_APP_ID=${AUXSOL_APP_ID}
       - AUXSOL_APP_SECRET=${AUXSOL_APP_SECRET}
       - AUXSOL_BASE_URL=${AUXSOL_BASE_URL}
