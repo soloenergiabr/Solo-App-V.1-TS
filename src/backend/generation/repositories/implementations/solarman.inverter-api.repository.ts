@@ -198,6 +198,10 @@ export class SolarmanInverterApiRepository extends InverterApiRepository {
 
     // ------------------------------------------------------------------ histórico (backfill)
 
+    supportsHistory(): boolean {
+        return true
+    }
+
     /** Geração por ano desde o início da usina (kWh). 1 chamada. */
     async getYearlyHistory(): Promise<Array<{ year: number, energyKwh: number }>> {
         const response = await this.request<{ records?: any[] }>('GET', `/maintain-s/history/power/${this.getProviderId()}/stats/total`)

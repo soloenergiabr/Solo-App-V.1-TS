@@ -37,4 +37,34 @@ export abstract class InverterApiRepository {
     async getIntradayCurve(_date: Date): Promise<IntradayPoint[]> {
         return []
     }
+
+    // ------------------------------------------------------------------ histórico (backfill)
+    // Provedor que expõe histórico sobrescreve supportsHistory() e os métodos abaixo.
+    // getYearlyHistory é opcional: sem ele o backfill soma os meses.
+
+    supportsHistory(): boolean {
+        return false
+    }
+
+    /** Geração por ano desde o início da usina (kWh). */
+    async getYearlyHistory(): Promise<Array<{ year: number, energyKwh: number }>> {
+        throw new UnsupportedHistoryError(`${this.constructor.name}: histórico anual não suportado`)
+    }
+
+    /** Geração por mês de um ano (kWh). */
+    async getMonthlyHistory(_year: number): Promise<Array<{ month: number, energyKwh: number }>> {
+        throw new UnsupportedHistoryError(`${this.constructor.name}: histórico mensal não suportado`)
+    }
+
+    /** Geração por dia de um mês (kWh). */
+    async getDailyHistory(_year: number, _month: number): Promise<Array<{ day: number, energyKwh: number }>> {
+        throw new UnsupportedHistoryError(`${this.constructor.name}: histórico diário não suportado`)
+    }
+}
+
+export class UnsupportedHistoryError extends Error {
+    constructor(message: string) {
+        super(message)
+        this.name = 'UnsupportedHistoryError'
+    }
 }
