@@ -232,3 +232,5 @@ backlog._
 - [ ] **Client adherence plan** — first contact with migrated clients (to be planned).
 - [ ] **Security:** rotate the SMTP password stored in plain text in
   `Planning/assets/env_dokploy.md` and remove it from the file.
+- [ ] Histórico CSI (SmartEnergy) para o backfill — 5 usinas entram sem histórico (Sprint 9 revisão I4). Cuidado: conta bloqueia após poucos logins errados.
+- [ ] Sprint 9 minors da revisão final: dias futuros no backfill (M1), resolução MWh Solplanet (M2), Auxsol multi-inversor (M3), Leapton sem data de ativação (M4), cliente soft-deleted → P2002 (M5), ensureUser e admin (M6), envio concorrente (M7), metadata de backfill sobrescrita pelo sync (M10), meses antes da ativação Leapton (M11).
