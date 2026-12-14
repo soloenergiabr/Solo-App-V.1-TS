@@ -213,3 +213,22 @@ Project Manager View:
 _Pulled from the Sprint 4 brainstorm so nothing from the vision is lost. Promote
 an item into a sprint file when it's next; keep this list as the running product
 backlog._
+
+---
+
+## 🔁 Parked from Sprint 9 (client migrations) — 2026-12-13
+
+> Sprint 9 ships only: provider inventory → match to real clients → manual fill
+> in Solo Pro → push to Solo App with generation history. See
+> `Planning/sprint_9_client_migrations.md`.
+
+- [ ] **Bill history from generation start** — Faturapi backfill for every client
+  (new and already registered), starting at the plant's activation date.
+- [ ] **Enel billing-cycle offset** — model each UC's reading cycle; credit
+  generated in the generator UC's cycle (e.g. ends day 10) only lands in a rateio
+  receiver whose cycle ends earlier (e.g. day 5) in the following month.
+- [ ] **Maintenance → Solo Pro work order** — a Solo App ticket/alert opens an O&M
+  service in Solo Pro for the same client and plant.
+- [ ] **Client adherence plan** — first contact with migrated clients (to be planned).
+- [ ] **Security:** rotate the SMTP password stored in plain text in
+  `Planning/assets/env_dokploy.md` and remove it from the file.
