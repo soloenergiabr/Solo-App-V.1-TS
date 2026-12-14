@@ -9,10 +9,7 @@ export class SolisInverterApiRepository extends InverterApiRepository {
     constructor(data?: InverterModel) { super(data) }
 
     async getRealTimeGeneration(): Promise<{ power: number, energy: number }> {
-        const inverter = this.requireInverterData()
-        if (!inverter.providerId) {
-            throw new Error('Inverter provider ID is not configured')
-        }
+        const inverter = this.withCredentials()
 
         const resource = '/v1/api/inverterDetail'
         const body = { id: inverter.providerId }
@@ -70,11 +67,62 @@ export class SolisInverterApiRepository extends InverterApiRepository {
         return records.map(record => this.mapPlantRecord(record))
     }
 
-    private getOperationalInverter(): InverterModel {
-        if (this.data) {
-            return this.data
-        }
+    // ------------------------------------------------------------------ histórico (backfill)
+    // SolisCloud v1: inverterAll (anos), inverterYear {year} (meses), inverterMonth {month} (dias).
+    // `energy` vem em kWh; energyStr/energyPec são só formatação de exibição.
 
+    supportsHistory(): boolean {
+        return true
+    }
+
+    async getYearlyHistory(): Promise<Array<{ year: number, energyKwh: number }>> {
+        const rows = await this.fetchEnergySeries('/v1/api/inverterAll', {})
+        return rows.map(r => ({ year: Number(r.dateStr), energyKwh: r.energyKwh }))
+    }
+
+    async getMonthlyHistory(year: number): Promise<Array<{ month: number, energyKwh: number }>> {
+        const rows = await this.fetchEnergySeries('/v1/api/inverterYear', { year: String(year) })
+        return rows.map(r => ({ month: Number(r.dateStr.slice(5, 7)), energyKwh: r.energyKwh }))
+    }
+
+    async getDailyHistory(year: number, month: number): Promise<Array<{ day: number, energyKwh: number }>> {
+        const rows = await this.fetchEnergySeries('/v1/api/inverterMonth', { month: `${year}-${String(month).padStart(2, '0')}` })
+        return rows.map(r => ({ day: Number(r.dateStr.slice(8, 10)), energyKwh: r.energyKwh }))
+    }
+
+    private async fetchEnergySeries(resource: string, params: Record<string, string>): Promise<Array<{ dateStr: string, energyKwh: number }>> {
+        const inverter = this.withCredentials()
+        const response = await this.postToSolis<{ code?: string | number, msg?: string, data?: Array<{ dateStr?: string, energy?: number }> | null }>(
+            resource,
+            { id: inverter.providerId, money: 'BRL', ...params, timeZone: -3 },
+            inverter
+        )
+        if (response?.code !== undefined && String(response.code) !== '0') {
+            throw new Error(`Solis ${resource} falhou: ${response.msg ?? response.code}`)
+        }
+        return (response?.data ?? [])
+            .filter(row => row?.dateStr)
+            .map(row => ({ dateStr: String(row.dateStr), energyKwh: this.toNumber(row.energy) ?? 0 }))
+    }
+
+    /** Inversor criado a partir do inventário não tem API key própria: usa a conta admin do .env. */
+    private withCredentials(): InverterModel {
+        const inverter = this.requireInverterData()
+        if (!inverter.providerId) throw new Error('Inverter provider ID is not configured')
+        if (inverter.providerApiKey && inverter.providerApiSecret) return inverter
+        const admin = this.adminInverter()
+        return Object.assign(Object.create(Object.getPrototypeOf(inverter)), inverter, {
+            providerApiKey: admin.providerApiKey,
+            providerApiSecret: admin.providerApiSecret,
+            providerUrl: inverter.providerUrl ?? admin.providerUrl,
+        })
+    }
+
+    private getOperationalInverter(): InverterModel {
+        return this.data ?? this.adminInverter()
+    }
+
+    private adminInverter(): InverterModel {
         const apiKey = process.env.SOLIS_ADMIN_API_KEY
         const apiSecret = process.env.SOLIS_ADMIN_API_SECRET
         const providerUrl = process.env.SOLIS_ADMIN_API_URL ?? 'https://api.soliscloud.com:9003'

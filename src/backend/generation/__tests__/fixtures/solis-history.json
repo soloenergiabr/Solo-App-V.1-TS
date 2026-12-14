@@ -1,0 +1,345 @@
+{
+ "all": {
+  "success": true,
+  "code": "0",
+  "msg": "success",
+  "data": [
+   {
+    "dateStr": "2023",
+    "year": 2023,
+    "energy": 3483,
+    "energyStr": "MWh",
+    "energyPec": "0.001"
+   },
+   {
+    "dateStr": "2024",
+    "year": 2024,
+    "energy": 11636.4,
+    "energyStr": "MWh",
+    "energyPec": "0.001"
+   },
+   {
+    "dateStr": "2025",
+    "year": 2025,
+    "energy": 517,
+    "energyStr": "MWh",
+    "energyPec": "0.001"
+   },
+   {
+    "dateStr": "2026",
+    "year": 2026,
+    "energy": 0,
+    "energyStr": "MWh",
+    "energyPec": "0.001"
+   }
+  ]
+ },
+ "year": {
+  "success": true,
+  "code": "0",
+  "msg": "success",
+  "data": [
+   {
+    "dateStr": "2024-01",
+    "date": 1704081600000,
+    "energy": 1052,
+    "energyStr": "MWh",
+    "energyPec": "0.001"
+   },
+   {
+    "dateStr": "2024-02",
+    "date": 1706760000000,
+    "energy": 845,
+    "energyStr": "MWh",
+    "energyPec": "0.001"
+   },
+   {
+    "dateStr": "2024-03",
+    "date": 1709265600000,
+    "energy": 841,
+    "energyStr": "MWh",
+    "energyPec": "0.001"
+   },
+   {
+    "dateStr": "2024-04",
+    "date": 1711944000000,
+    "energy": 744.4,
+    "energyStr": "MWh",
+    "energyPec": "0.001"
+   },
+   {
+    "dateStr": "2024-05",
+    "date": 1714536000000,
+    "energy": 891,
+    "energyStr": "MWh",
+    "energyPec": "0.001"
+   },
+   {
+    "dateStr": "2024-06",
+    "date": 1717214400000,
+    "energy": 884,
+    "energyStr": "MWh",
+    "energyPec": "0.001"
+   },
+   {
+    "dateStr": "2024-07",
+    "date": 1719806400000,
+    "energy": 1017,
+    "energyStr": "MWh",
+    "energyPec": "0.001"
+   },
+   {
+    "dateStr": "2024-08",
+    "date": 1722484800000,
+    "energy": 1090,
+    "energyStr": "MWh",
+    "energyPec": "0.001"
+   },
+   {
+    "dateStr": "2024-09",
+    "date": 1725163200000,
+    "energy": 1050,
+    "energyStr": "MWh",
+    "energyPec": "0.001"
+   },
+   {
+    "dateStr": "2024-10",
+    "date": 1727755200000,
+    "energy": 1079,
+    "energyStr": "MWh",
+    "energyPec": "0.001"
+   },
+   {
+    "dateStr": "2024-11",
+    "date": 1730433600000,
+    "energy": 1094,
+    "energyStr": "MWh",
+    "energyPec": "0.001"
+   },
+   {
+    "dateStr": "2024-12",
+    "date": 1733025600000,
+    "energy": 1049,
+    "energyStr": "MWh",
+    "energyPec": "0.001"
+   }
+  ]
+ },
+ "month": {
+  "success": true,
+  "code": "0",
+  "msg": "success",
+  "data": [
+   {
+    "dateStr": "2024-06-01",
+    "date": 1717214400000,
+    "energy": 29.5,
+    "energyStr": "kWh",
+    "energyPec": "1"
+   },
+   {
+    "dateStr": "2024-06-02",
+    "date": 1717300800000,
+    "energy": 25.1,
+    "energyStr": "kWh",
+    "energyPec": "1"
+   },
+   {
+    "dateStr": "2024-06-03",
+    "date": 1717387200000,
+    "energy": 31.5,
+    "energyStr": "kWh",
+    "energyPec": "1"
+   },
+   {
+    "dateStr": "2024-06-04",
+    "date": 1717473600000,
+    "energy": 28.1,
+    "energyStr": "kWh",
+    "energyPec": "1"
+   },
+   {
+    "dateStr": "2024-06-05",
+    "date": 1717560000000,
+    "energy": 30.2,
+    "energyStr": "kWh",
+    "energyPec": "1"
+   },
+   {
+    "dateStr": "2024-06-06",
+    "date": 1717646400000,
+    "energy": 33.1,
+    "energyStr": "kWh",
+    "energyPec": "1"
+   },
+   {
+    "dateStr": "2024-06-07",
+    "date": 1717732800000,
+    "energy": 28.4,
+    "energyStr": "kWh",
+    "energyPec": "1"
+   },
+   {
+    "dateStr": "2024-06-08",
+    "date": 1717819200000,
+    "energy": 26.2,
+    "energyStr": "kWh",
+    "energyPec": "1"
+   },
+   {
+    "dateStr": "2024-06-09",
+    "date": 1717905600000,
+    "energy": 14.9,
+    "energyStr": "kWh",
+    "energyPec": "1"
+   },
+   {
+    "dateStr": "2024-06-10",
+    "date": 1717992000000,
+    "energy": 29.1,
+    "energyStr": "kWh",
+    "energyPec": "1"
+   },
+   {
+    "dateStr": "2024-06-11",
+    "date": 1718078400000,
+    "energy": 36.3,
+    "energyStr": "kWh",
+    "energyPec": "1"
+   },
+   {
+    "dateStr": "2024-06-12",
+    "date": 1718164800000,
+    "energy": 29.1,
+    "energyStr": "kWh",
+    "energyPec": "1"
+   },
+   {
+    "dateStr": "2024-06-13",
+    "date": 1718251200000,
+    "energy": 36.9,
+    "energyStr": "kWh",
+    "energyPec": "1"
+   },
+   {
+    "dateStr": "2024-06-14",
+    "date": 1718337600000,
+    "energy": 26.7,
+    "energyStr": "kWh",
+    "energyPec": "1"
+   },
+   {
+    "dateStr": "2024-06-15",
+    "date": 1718424000000,
+    "energy": 34.1,
+    "energyStr": "kWh",
+    "energyPec": "1"
+   },
+   {
+    "dateStr": "2024-06-16",
+    "date": 1718510400000,
+    "energy": 25.1,
+    "energyStr": "kWh",
+    "energyPec": "1"
+   },
+   {
+    "dateStr": "2024-06-17",
+    "date": 1718596800000,
+    "energy": 31.3,
+    "energyStr": "kWh",
+    "energyPec": "1"
+   },
+   {
+    "dateStr": "2024-06-18",
+    "date": 1718683200000,
+    "energy": 34,
+    "energyStr": "kWh",
+    "energyPec": "1"
+   },
+   {
+    "dateStr": "2024-06-19",
+    "date": 1718769600000,
+    "energy": 19.9,
+    "energyStr": "kWh",
+    "energyPec": "1"
+   },
+   {
+    "dateStr": "2024-06-20",
+    "date": 1718856000000,
+    "energy": 25.1,
+    "energyStr": "kWh",
+    "energyPec": "1"
+   },
+   {
+    "dateStr": "2024-06-21",
+    "date": 1718942400000,
+    "energy": 35.6,
+    "energyStr": "kWh",
+    "energyPec": "1"
+   },
+   {
+    "dateStr": "2024-06-22",
+    "date": 1719028800000,
+    "energy": 27.6,
+    "energyStr": "kWh",
+    "energyPec": "1"
+   },
+   {
+    "dateStr": "2024-06-23",
+    "date": 1719115200000,
+    "energy": 24.3,
+    "energyStr": "kWh",
+    "energyPec": "1"
+   },
+   {
+    "dateStr": "2024-06-24",
+    "date": 1719201600000,
+    "energy": 29.5,
+    "energyStr": "kWh",
+    "energyPec": "1"
+   },
+   {
+    "dateStr": "2024-06-25",
+    "date": 1719288000000,
+    "energy": 34.8,
+    "energyStr": "kWh",
+    "energyPec": "1"
+   },
+   {
+    "dateStr": "2024-06-26",
+    "date": 1719374400000,
+    "energy": 29.2,
+    "energyStr": "kWh",
+    "energyPec": "1"
+   },
+   {
+    "dateStr": "2024-06-27",
+    "date": 1719460800000,
+    "energy": 26.8,
+    "energyStr": "kWh",
+    "energyPec": "1"
+   },
+   {
+    "dateStr": "2024-06-28",
+    "date": 1719547200000,
+    "energy": 34.5,
+    "energyStr": "kWh",
+    "energyPec": "1"
+   },
+   {
+    "dateStr": "2024-06-29",
+    "date": 1719633600000,
+    "energy": 33.9,
+    "energyStr": "kWh",
+    "energyPec": "1"
+   },
+   {
+    "dateStr": "2024-06-30",
+    "date": 1719720000000,
+    "energy": 33.6,
+    "energyStr": "kWh",
+    "energyPec": "1"
+   }
+  ]
+ }
+}
