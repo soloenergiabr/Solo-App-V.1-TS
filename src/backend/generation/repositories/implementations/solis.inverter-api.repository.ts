@@ -18,12 +18,13 @@ export class SolisInverterApiRepository extends InverterApiRepository {
         const body = { id: inverter.providerId }
 
         const response = await this.postToSolis<{
-            code?: number
+            code?: number | string
             success?: boolean
             data?: { pac?: number, eToday?: number } | null
         }>(resource, body, inverter)
 
-        if (response.success === false || (response.code !== undefined && response.code !== 0)) {
+        // A Solis devolve code como string ("0") — comparar como string.
+        if (response.success === false || (response.code !== undefined && String(response.code) !== '0')) {
             throw new Error(
                 `Solis API returned error for inverter ${inverter.id} (providerId: ${inverter.providerId}): ` +
                 `code=${response.code}, success=${response.success}`

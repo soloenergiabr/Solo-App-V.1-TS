@@ -1,7 +1,7 @@
 import axios, { AxiosRequestConfig } from "axios"
 import { createHash } from "node:crypto"
 import { InverterModel } from "../../models/inverter.model"
-import { ProviderPlant, ProviderPlantStatus } from "../../models/provider-plant.model"
+import { ProviderAlert, ProviderPlant, ProviderPlantStatus } from "../../models/provider-plant.model"
 import { InverterApiRepository, IntradayPoint } from "../inverter-api.repository"
 
 /**
@@ -49,16 +49,7 @@ type SolarmanStatsResponse = {
     statistics?: { generationValue?: number | null }
 }
 
-export type SolarmanAlert = {
-    plantId: string
-    stationName?: string
-    deviceSn?: string
-    deviceType?: string
-    code?: string
-    message: string
-    level?: number
-    alertTime?: Date
-}
+export type SolarmanAlert = ProviderAlert
 
 type SolarmanCredentials = { account: string, password: string, orgId?: string }
 
@@ -76,16 +67,16 @@ const LIVE_STALE_MS = 60 * 60 * 1000
 const tokenCache = new Map<string, CachedToken>()
 const snapshotCache = new Map<string, CachedSnapshot>()
 const inflightSnapshots = new Map<string, Promise<SolarmanStation[]>>()
-let requestQueue: Promise<unknown> = Promise.resolve()
-let lastRequestAt = 0
+/** Fila serial por host (concorrência 1 por marca: Solarman e CSI não disputam a mesma fila). */
+type HostQueue = { queue: Promise<unknown>, lastRequestAt: number }
+const hostQueues = new Map<string, HostQueue>()
 
 /** Só para testes. */
 export function resetSolarmanStateForTests(): void {
     tokenCache.clear()
     snapshotCache.clear()
     inflightSnapshots.clear()
-    requestQueue = Promise.resolve()
-    lastRequestAt = 0
+    hostQueues.clear()
 }
 
 /** Validade do snapshot da lista: um pouco menor que o ciclo de sync (30 min), para cada ciclo ver dado novo. */
@@ -97,6 +88,19 @@ function snapshotTtlMs(): number {
 
 export class SolarmanInverterApiRepository extends InverterApiRepository {
     constructor(data?: InverterModel) { super(data) }
+
+    // ------------------------------------------------------------------ marca (white-labels sobrescrevem)
+
+    /** Nome usado em mensagens de erro. */
+    protected brandLabel(): string { return 'Solarman' }
+    /** Prefixo das variáveis de ambiente: <PREFIXO>_ACCOUNT, _PASSWORD, _ORG_ID, _API_URL. */
+    protected envPrefix(): string { return 'SOLARMAN' }
+    /** Portal padrão quando nem o inversor nem o env informam URL. */
+    protected defaultBaseUrl(): string { return DEFAULT_SOLARMAN_URL }
+    /** Campos do login que mudam por white-label (o portal Solarman usa mdc_password + mdc). */
+    protected loginFields(): Record<string, string> {
+        return { grant_type: 'mdc_password', mdc: 'FOREIGN_1' }
+    }
 
     // ------------------------------------------------------------------ geração
 
@@ -229,7 +233,7 @@ export class SolarmanInverterApiRepository extends InverterApiRepository {
         const providerId = this.getProviderId()
         const station = (await this.getStationsSnapshot()).find(s => String(s.id) === providerId)
         if (!station) {
-            throw new Error(`Usina Solarman ${providerId} não encontrada na organização (inversor ${this.data?.id ?? 'desconhecido'})`)
+            throw new Error(`Usina ${this.brandLabel()} ${providerId} não encontrada na organização (inversor ${this.data?.id ?? 'desconhecido'})`)
         }
         return station
     }
@@ -329,13 +333,12 @@ export class SolarmanInverterApiRepository extends InverterApiRepository {
 
     private async login(account: string, password: string, orgId?: string): Promise<CachedToken> {
         const form = new URLSearchParams({
-            grant_type: 'mdc_password',
+            ...this.loginFields(),
             identity_type: account.includes('@') ? '2' : '3',
             username: account,
             clear_text_pwd: password,
             password: createHash('sha256').update(password).digest('hex'),
             client_id: 'test',
-            mdc: 'FOREIGN_1',
         })
         if (orgId) form.set('org_id', orgId)
 
@@ -347,7 +350,7 @@ export class SolarmanInverterApiRepository extends InverterApiRepository {
             )))
             const data = response.data ?? {}
             if (!data.access_token) {
-                throw new Error(`Solarman login sem token: ${data.msg ?? data.error_description ?? data.error ?? JSON.stringify(data).slice(0, 200)}`)
+                throw new Error(`${this.brandLabel()} login sem token: ${data.msg ?? data.error_description ?? data.error ?? JSON.stringify(data).slice(0, 200)}`)
             }
             const expiresIn = Number(data.expires_in) || 24 * 60 * 60
             // Renova com folga de 1 dia (token dura ~60 dias).
@@ -373,20 +376,27 @@ export class SolarmanInverterApiRepository extends InverterApiRepository {
 
     /** Fila serial global com intervalo aleatório de 1,5–3 s entre chamadas. */
     private throttled<R>(fn: () => Promise<R>): Promise<R> {
+        const host = this.baseUrl()
+        let state = hostQueues.get(host)
+        if (!state) {
+            state = { queue: Promise.resolve(), lastRequestAt: 0 }
+            hostQueues.set(host, state)
+        }
+        const q = state
         const run = async () => {
             const minGap = Number(process.env.SOLARMAN_MIN_GAP_MS ?? 1500)
             const maxGap = Number(process.env.SOLARMAN_MAX_GAP_MS ?? 3000)
             const gap = minGap + Math.random() * Math.max(0, maxGap - minGap)
-            const wait = lastRequestAt + gap - Date.now()
+            const wait = q.lastRequestAt + gap - Date.now()
             if (wait > 0) await sleep(wait)
             try {
                 return await fn()
             } finally {
-                lastRequestAt = Date.now()
+                q.lastRequestAt = Date.now()
             }
         }
-        const next = requestQueue.then(run, run)
-        requestQueue = next.catch(() => undefined)
+        const next = q.queue.then(run, run)
+        q.queue = next.catch(() => undefined)
         return next
     }
 
@@ -409,7 +419,7 @@ export class SolarmanInverterApiRepository extends InverterApiRepository {
         if (axios.isAxiosError(error)) {
             const status = error.response?.status ?? 'unknown'
             const body = error.response?.data ? JSON.stringify(error.response.data).slice(0, 300) : error.message
-            return new Error(`Solarman ${context} falhou (${status}): ${body}`)
+            return new Error(`${this.brandLabel()} ${context} falhou (${status}): ${body}`)
         }
         return error instanceof Error ? error : new Error(String(error))
     }
@@ -465,13 +475,14 @@ export class SolarmanInverterApiRepository extends InverterApiRepository {
     // ------------------------------------------------------------------ config
 
     private getCredentials(): SolarmanCredentials {
-        const account = this.data?.providerApiKey || process.env.SOLARMAN_ACCOUNT
-        const password = this.data?.providerApiSecret || process.env.SOLARMAN_PASSWORD
+        const prefix = this.envPrefix()
+        const account = this.data?.providerApiKey || process.env[`${prefix}_ACCOUNT`]
+        const password = this.data?.providerApiSecret || process.env[`${prefix}_PASSWORD`]
         if (!account || !password) {
-            throw new Error('Credenciais Solarman não configuradas (inversor ou SOLARMAN_ACCOUNT/SOLARMAN_PASSWORD)')
+            throw new Error(`Credenciais ${this.brandLabel()} não configuradas (inversor ou ${prefix}_ACCOUNT/${prefix}_PASSWORD)`)
         }
         const config = (this.data?.providerConfig ?? {}) as { orgId?: string | number }
-        const orgId = config.orgId != null ? String(config.orgId) : (process.env.SOLARMAN_ORG_ID || undefined)
+        const orgId = config.orgId != null ? String(config.orgId) : (process.env[`${prefix}_ORG_ID`] || undefined)
         return { account, password, orgId }
     }
 
@@ -485,7 +496,7 @@ export class SolarmanInverterApiRepository extends InverterApiRepository {
     }
 
     private baseUrl(): string {
-        const url = this.data?.providerUrl || process.env.SOLARMAN_API_URL || DEFAULT_SOLARMAN_URL
+        const url = this.data?.providerUrl || process.env[`${this.envPrefix()}_API_URL`] || this.defaultBaseUrl()
         return url.endsWith('/') ? url.slice(0, -1) : url
     }
 

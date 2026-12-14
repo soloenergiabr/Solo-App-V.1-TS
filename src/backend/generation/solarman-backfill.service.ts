@@ -25,12 +25,15 @@ export type SolarmanBackfillResult = {
  * - Timestamps ao meio-dia UTC (09h em Fortaleza) para cair no mesmo dia/mês em qualquer fuso
  *   usado pelas comparações do app.
  */
+/** Provedores na nuvem Solarman (mesma API de histórico). */
+export const SOLARMAN_FAMILY = ['solarman']
+
 export async function backfillSolarmanHistory(
     inverter: InverterModel,
     { dailyMonths = 12, now = new Date() }: { dailyMonths?: number, now?: Date } = {}
 ): Promise<SolarmanBackfillResult> {
-    if (inverter.provider !== 'solarman') {
-        throw new Error(`Backfill Solarman só vale para provider=solarman (recebido ${inverter.provider})`)
+    if (!SOLARMAN_FAMILY.includes(inverter.provider)) {
+        throw new Error(`Backfill Solarman só vale para provider=${SOLARMAN_FAMILY.join('|')} (recebido ${inverter.provider})`)
     }
 
     const api = InverterApiFactory.create(inverter) as SolarmanInverterApiRepository
@@ -48,17 +51,17 @@ export async function backfillSolarmanHistory(
     const upsert = async (type: UnitType, timestamp: Date, energy: number, recordId: string) => {
         const key = periodKey(type, timestamp)
         const id = byPeriod.get(key)
-        const providerRecordId = `solarman:${type}:${recordId}`
+        const providerRecordId = `${inverter.provider}:${type}:${recordId}`
         if (id) {
             await prisma.generationUnit.update({
                 where: { id },
-                data: { energy, providerRecordId, source: 'solarman_backfill', timestamp },
+                data: { energy, providerRecordId, source: `${inverter.provider}_backfill`, timestamp },
             })
             result.updated++
         } else {
             const created = await prisma.generationUnit.upsert({
                 where: { inverterId_generationUnitType_providerRecordId: { inverterId: inverter.id, generationUnitType: type, providerRecordId } },
-                create: { inverterId: inverter.id, generationUnitType: type, energy, power: 0, providerRecordId, source: 'solarman_backfill', timestamp },
+                create: { inverterId: inverter.id, generationUnitType: type, energy, power: 0, providerRecordId, source: `${inverter.provider}_backfill`, timestamp },
                 update: { energy, timestamp },
                 select: { id: true },
             })

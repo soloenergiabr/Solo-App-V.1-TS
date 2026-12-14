@@ -637,6 +637,8 @@ function AddInverterDialog({ plant, mutations }: { plant: AdminPlant; mutations:
         { value: 'hoymiles', label: 'Hoymiles' },
         { value: 'auxsol', label: 'Auxsol' },
         { value: 'solarman', label: 'Solarman (Deye, Sofar e outros)' },
+        { value: 'csi', label: 'CSI Solar (Canadian Solar)' },
+        { value: 'leapton', label: 'Leapton (BW Cloud)' },
         { value: 'other', label: 'Outro' },
     ];
 
