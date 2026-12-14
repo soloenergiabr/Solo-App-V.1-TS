@@ -123,8 +123,48 @@ export class AuxsolInverterApiRepository extends InverterApiRepository {
         return all.map(row => this.mapPlant(row))
     }
 
+    // ------------------------------------------------------------------ histórico (backfill)
+    // GET /analysis/plantReport/queryPlantReportByPlantId (doc AUXSOL, Planning/auxsol_api.txt):
+    // reportType 3 = total (anos, ±5 anos), 2 = ano (meses), 1 = mês (dias); dataItems 64 = bit 6
+    // (energia PV, kWh). Períodos sem dado vêm com value null e são ignorados. Usa o id da USINA
+    // (providerPlantId; providerId só como fallback, já que no sync o providerId é o SN do inversor).
+
+    supportsHistory(): boolean {
+        return true
+    }
+
+    async getYearlyHistory(): Promise<Array<{ year: number, energyKwh: number }>> {
+        const points = await this.fetchPlantReport('3', String(new Date().getFullYear()))
+        return points.map(p => ({ year: Number(p.dt), energyKwh: p.value }))
+    }
+
+    async getMonthlyHistory(year: number): Promise<Array<{ month: number, energyKwh: number }>> {
+        const points = await this.fetchPlantReport('2', String(year))
+        return points.map(p => ({ month: Number(p.dt), energyKwh: p.value }))
+    }
+
+    async getDailyHistory(year: number, month: number): Promise<Array<{ day: number, energyKwh: number }>> {
+        const points = await this.fetchPlantReport('1', `${year}-${String(month).padStart(2, '0')}`)
+        return points.map(p => ({ day: Number(p.dt), energyKwh: p.value }))
+    }
+
+    private async fetchPlantReport(reportType: '1' | '2' | '3', dataTime: string): Promise<Array<{ dt: string, value: number }>> {
+        const inverter = this.requireInverterData()
+        const plantId = Number(inverter.providerPlantId || inverter.providerId)
+        if (!Number.isFinite(plantId)) throw new Error('AUXSOL: id da usina (providerPlantId) não configurado')
+        const series = await this.request<Array<{ dataItem?: number, data?: Array<{ dt: string, value: number | null }> }>>({
+            method: 'GET',
+            url: '/analysis/plantReport/queryPlantReportByPlantId',
+            params: { reportType, dataTime, plantId, dataItems: 64 },
+        })
+        const pv = (series ?? []).find(s => s.dataItem === 6) ?? series?.[0]
+        return (pv?.data ?? [])
+            .filter((p): p is { dt: string, value: number } => p.value !== null && p.value !== undefined)
+            .map(p => ({ dt: p.dt, value: this.toNumber(p.value) }))
+    }
+
     private async fetchInverterEnergyData(): Promise<AuxsolEnergyData | undefined> {
-        const sn = this.getInverterSn()
+        const sn = await this.resolveInverterSn()
         const envelope = await this.request<AuxsolInverterRealTime>({
             method: 'GET',
             url: `/analysis/inverterReport/findInverterRealTimeInfoBySn/${encodeURIComponent(sn)}`,
@@ -234,6 +274,27 @@ export class AuxsolInverterApiRepository extends InverterApiRepository {
             throw new Error(`AUXSOL auth upstream error ${envelope.code} (${envelope.msg ?? 'no msg'})`)
         }
         return envelope.data
+    }
+
+    private resolvedSn?: string
+
+    /**
+     * SN do inversor para o sync ao vivo. Quando o providerId é só dígitos ele é o id da USINA
+     * (inversor criado a partir do inventário / Solo Pro): busca o SN em
+     * /archive/inverter/getInverterByPlant/{plantId} e guarda em memória. SN AUXSOL tem letras (ASG…).
+     */
+    private async resolveInverterSn(): Promise<string> {
+        const id = this.getInverterSn()
+        if (!/^\d+$/.test(id)) return id
+        if (this.resolvedSn) return this.resolvedSn
+        const inverters = await this.request<Array<{ sn?: string }>>({
+            method: 'GET',
+            url: `/archive/inverter/getInverterByPlant/${encodeURIComponent(id)}`,
+        })
+        const sn = inverters?.find(i => i?.sn)?.sn
+        if (!sn) throw new Error(`AUXSOL: nenhum inversor encontrado na usina ${id}`)
+        this.resolvedSn = sn
+        return sn
     }
 
     private getInverterSn(): string {
