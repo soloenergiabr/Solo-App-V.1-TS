@@ -189,6 +189,44 @@ export class SolplanetProInverterApiRepository extends InverterApiRepository {
         return allRecords.map(record => this.mapPlantRecord(record))
     }
 
+    // ------------------------------------------------------------------ histórico (backfill)
+    // Endpoints do portal Pro (bundle web, p__plant-center…plant-detail): /api/plant/production/international/*
+    // Resposta: { result: { x: [rótulos], unit: 'kWh'|'MWh', data: { ac: [valores] } } }
+
+    supportsHistory(): boolean {
+        return true
+    }
+
+    async getYearlyHistory(): Promise<Array<{ year: number, energyKwh: number }>> {
+        const series = await this.fetchProductionSeries('total', {})
+        return series.map(({ label, energyKwh }) => ({ year: Number(label), energyKwh }))
+    }
+
+    async getMonthlyHistory(year: number): Promise<Array<{ month: number, energyKwh: number }>> {
+        const series = await this.fetchProductionSeries('year', { date: String(year) })
+        return series.map(({ label, energyKwh }) => ({ month: Number(label), energyKwh }))
+    }
+
+    async getDailyHistory(year: number, month: number): Promise<Array<{ day: number, energyKwh: number }>> {
+        const series = await this.fetchProductionSeries('month', { date: `${year}-${String(month).padStart(2, '0')}` })
+        return series.map(({ label, energyKwh }) => ({ day: Number(label), energyKwh }))
+    }
+
+    private async fetchProductionSeries(kind: 'total' | 'year' | 'month', params: Record<string, string>) {
+        const response = await this.requestSolplanet<{ result?: { x?: string[], unit?: string, data?: { ac?: unknown[] } } }>(
+            `/plant/production/international/${kind}`,
+            { method: 'GET', params: { plantId: this.getProviderId(), isno: '', ...params } }
+        )
+        const labels = response?.result?.x ?? []
+        const values = response?.result?.data?.ac ?? []
+        const unit = response?.result?.unit
+        return labels.map((label, i) => ({ label, energyKwh: this.round(this.toKwh(values[i], unit)) }))
+    }
+
+    private round(n: number): number {
+        return Math.round(n * 1000) / 1000
+    }
+
     private async fetchDailyProduction(date = new Date()): Promise<number[]> {
         const plantId = this.getProviderId()
         const response = await this.requestSolplanet<SolplanetProductionResponse>('/chart/production/international/daily', {
