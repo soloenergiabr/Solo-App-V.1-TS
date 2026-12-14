@@ -17,13 +17,21 @@ export type BackfillStatus = {
  * fila; o job é idempotente e pode ser reenfileirado (reenviar o cliente pelo Solo Pro).
  */
 const chains = new Map<string, Promise<void>>()
+/** Inversores na fila ou rodando: reenviar o cliente não refaz o histórico inteiro de novo. */
+const pending = new Set<string>()
 
 export function enqueueBackfill(inv: { id: string; provider: string; from?: Date }): 'queued' | 'unsupported' {
     if (!canBackfill(inv.provider)) return 'unsupported'
+    if (pending.has(inv.id)) return 'queued'
+    pending.add(inv.id)
 
-    const queued = setStatus(inv.id, { status: 'queued' })
-    const previous = chains.get(inv.provider) ?? Promise.resolve()
-    const next = previous.then(() => queued).then(() => run(inv))
+    // Falha ao gravar o status não pode derrubar a fila do provedor (rejeição sem handler).
+    const queued = setStatus(inv.id, { status: 'queued' }).catch((e) => console.error(`[backfill] status ${inv.id}: ${e instanceof Error ? e.message : e}`))
+    const previous = (chains.get(inv.provider) ?? Promise.resolve()).catch(() => {})
+    const next = previous
+        .then(() => queued)
+        .then(() => run(inv))
+        .finally(() => pending.delete(inv.id))
     chains.set(inv.provider, next)
     return 'queued'
 }
@@ -39,7 +47,7 @@ export async function waitForBackfillIdle(): Promise<void> {
 
 async function run(inv: { id: string; provider: string; from?: Date }) {
     try {
-        await setStatus(inv.id, { status: 'running' })
+        await setStatus(inv.id, { status: 'running' }).catch(() => {})
         const inverter = await new PrismaInverterRepository(prisma).findById(inv.id)
         const r = await backfillInverterHistory(inverter, { from: inv.from })
         await setStatus(inv.id, { status: 'done', finishedAt: new Date().toISOString(), created: r.created, updated: r.updated })

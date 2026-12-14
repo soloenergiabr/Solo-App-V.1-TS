@@ -3,8 +3,8 @@ import { InverterModel } from "./models/inverter.model"
 
 export type SolarmanBackfillResult = HistoryBackfillResult
 
-/** Provedores na nuvem Solarman (mesma API de histórico). */
-export const SOLARMAN_FAMILY = ['solarman', 'csi']
+/** Provedores na nuvem Solarman. CSI (SmartEnergy) é outra API e ainda não tem histórico. */
+export const SOLARMAN_FAMILY = ['solarman']
 
 /**
  * Histórico Solarman → generation_unit. Hoje é só o backfill genérico

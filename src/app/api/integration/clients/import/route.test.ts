@@ -27,7 +27,7 @@ beforeEach(() => {
 })
 afterEach(() => logSpies.forEach(s => s.mockRestore()))
 
-const loggedText = () => logSpies.flatMap(s => s.mock.calls).map(args => args.map(a => (a instanceof Error ? a.message + a.stack : JSON.stringify(a))).join(' ')).join('\n')
+const loggedText = () => logSpies.flatMap(s => s.mock.calls).map(args => (args as unknown[]).map(a => (a instanceof Error ? a.message + a.stack : JSON.stringify(a))).join(' ')).join('\n')
 
 describe('POST /api/integration/clients/import', () => {
     it('rejects without token', async () => {

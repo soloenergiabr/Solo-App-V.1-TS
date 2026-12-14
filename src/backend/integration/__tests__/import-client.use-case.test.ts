@@ -1,11 +1,24 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 // ---------------------------------------------------------------- banco em memória
 type Row = Record<string, any>
 let db: Record<string, Row[]>
 let seq = 0
-const matches = (row: Row, where: Row = {}) =>
-    Object.entries(where).every(([k, v]) => (v === null ? row[k] == null : row[k] === v))
+const fieldMatches = (value: any, cond: any): boolean => {
+    if (cond === null) return value == null
+    if (cond && typeof cond === 'object' && !(cond instanceof Date)) {
+        if ('in' in cond) return cond.in.includes(value)
+        if ('equals' in cond) {
+            return cond.mode === 'insensitive'
+                ? String(value ?? '').toLowerCase() === String(cond.equals).toLowerCase()
+                : value === cond.equals
+        }
+    }
+    return value === cond
+}
+const matches = (row: Row, where: Row = {}) => Object.entries(where).every(([k, v]) => fieldMatches(row[k], v))
 const table = (name: string) => ({
     findFirst: vi.fn(async ({ where }: any = {}) => db[name].find(r => matches(r, where)) ?? null),
     create: vi.fn(async ({ data }: any) => {
@@ -30,8 +43,9 @@ const prismaFake: any = {
 vi.mock('@/lib/prisma', () => ({ default: prismaFake }))
 
 const createConnection = vi.fn()
+const updateConnectionCredentials = vi.fn()
 vi.mock('@/backend/integrations/faturapi/faturapi-admin.service', () => ({
-    FaturapiAdminService: class { createConnection = createConnection },
+    FaturapiAdminService: class { createConnection = createConnection; updateConnectionCredentials = updateConnectionCredentials },
 }))
 vi.mock('@/backend/integrations/faturapi/faturapi.client', () => ({ FaturapiClient: class {} }))
 
@@ -58,6 +72,7 @@ beforeEach(() => {
     seq = 0
     createConnection.mockReset()
     createConnection.mockResolvedValue({ id: 'fc_1' })
+    updateConnectionCredentials.mockReset()
     enqueueBackfill.mockClear()
     sendMail.mockClear()
 })
@@ -196,5 +211,53 @@ describe('importClientFromPro', () => {
 
         expect(r.backfill).toEqual({ [r.inverterIds[0]]: 'queued', [r.inverterIds[1]]: 'unsupported' })
         expect(enqueueBackfill).toHaveBeenCalledWith({ id: r.inverterIds[0], provider: 'solplanet', from: new Date('2025-03-10') })
+    })
+
+    // ------------------------------------------------ correções da revisão final
+    it('accepts the exact payload Solo Pro builds (contract)', async () => {
+        const { ProImportPayloadSchema } = await import('../import-client.schema')
+        const fixture = JSON.parse(readFileSync(join(__dirname, 'fixtures/pro-import-payload.json'), 'utf8'))
+        expect(ProImportPayloadSchema.safeParse(fixture).success).toBe(true)
+    })
+
+    it('reuses a client stored with formatted CPF and mixed-case e-mail', async () => {
+        db.client.push({ id: 'c_old', name: 'Egilson', cpfCnpj: '123.456.789-00', email: 'Egilson@Mail.com', deletedAt: null })
+        db.user.push({ id: 'u_old', email: 'Egilson@Mail.com', clientId: 'c_old', deletedAt: null })
+        const r = await importClientFromPro(payload())
+        expect(r.clientId).toBe('c_old')
+        expect(r.clientCreated).toBe(false)
+        expect(db.client).toHaveLength(1)
+        expect(db.user).toHaveLength(1)
+        expect(db.client[0].cpfCnpj).toBe('12345678900')
+    })
+
+    it('keeps the same plant when a resend lists the inverters in another order', async () => {
+        const two = [
+            { provider: 'hoymiles', providerId: 'A', providerPlantId: 'A' },
+            { provider: 'hoymiles', providerId: 'B', providerPlantId: 'B' },
+        ]
+        const first = await importClientFromPro(payload({ inverters: two }))
+        const second = await importClientFromPro(payload({ inverters: [two[1], two[0]] }))
+        expect(second.plantId).toBe(first.plantId)
+        expect(db.plant).toHaveLength(1)
+    })
+
+    it('updates Enel credentials when the existing connection needs them', async () => {
+        db.faturapiConnection.push({ id: 'x', clientId: 'client_PLACEHOLDER', faturapiConnectionId: 'fc_9', status: 'needs_credentials', deletedAt: null })
+        const enel = { login: 'egilson@mail.com', password: 'nova', source: 'pessoa' }
+        const first = await importClientFromPro(payload())
+        db.faturapiConnection[0].clientId = first.clientId
+        const r = await importClientFromPro(payload({ enel }))
+        expect(r.faturapi).toBe('credentials_updated')
+        expect(updateConnectionCredentials).toHaveBeenCalledWith(first.clientId, 'fc_9', { email: 'egilson@mail.com', password: 'nova' })
+        expect(createConnection).not.toHaveBeenCalled()
+    })
+
+    it('leaves a healthy connection alone', async () => {
+        const first = await importClientFromPro(payload())
+        db.faturapiConnection.push({ id: 'x', clientId: first.clientId, faturapiConnectionId: 'fc_9', status: 'active', deletedAt: null })
+        const r = await importClientFromPro(payload({ enel: { login: 'egilson@mail.com', password: 'x', source: 'pessoa' } }))
+        expect(r.faturapi).toBe('already_connected')
+        expect(updateConnectionCredentials).not.toHaveBeenCalled()
     })
 })

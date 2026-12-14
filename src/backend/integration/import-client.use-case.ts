@@ -56,9 +56,10 @@ type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0]
 
 async function upsertClient(tx: Tx, p: ProImportPayload) {
     const { cpfCnpj, email, soloappId } = p.client
-    const byCpf = await tx.client.findFirst({ where: { cpfCnpj, deletedAt: null } })
+    // Cadastros antigos guardam CPF com máscara e e-mail com maiúsculas: procurar pelas duas formas.
+    const byCpf = await tx.client.findFirst({ where: { cpfCnpj: { in: cpfVariants(cpfCnpj) }, deletedAt: null } })
     const bySoloapp = soloappId ? await tx.client.findFirst({ where: { id: soloappId, deletedAt: null } }) : null
-    const byEmail = await tx.client.findFirst({ where: { email, deletedAt: null } })
+    const byEmail = await tx.client.findFirst({ where: { email: { equals: email, mode: 'insensitive' }, deletedAt: null } })
 
     if (byCpf && byEmail && byCpf.id !== byEmail.id) {
         throw new ImportConflictError('CPF/CNPJ e e-mail pertencem a clientes diferentes no Solo App', { byCpf: byCpf.id, byEmail: byEmail.id })
@@ -88,7 +89,7 @@ async function upsertClient(tx: Tx, p: ProImportPayload) {
 }
 
 async function ensureUser(tx: Tx, p: ProImportPayload, clientId: string) {
-    const user = await tx.user.findFirst({ where: { email: p.client.email } })
+    const user = await tx.user.findFirst({ where: { email: { equals: p.client.email, mode: 'insensitive' } } })
     if (!user) {
         await tx.user.create({
             data: { email: p.client.email, name: p.client.name, password: await bcrypt.hash(DEFAULT_CLIENT_PASSWORD, 10), clientId },
@@ -99,6 +100,19 @@ async function ensureUser(tx: Tx, p: ProImportPayload, clientId: string) {
 }
 
 async function upsertPlant(tx: Tx, p: ProImportPayload, clientId: string) {
+    // Reenvio: a usina é a de qualquer inversor do payload que já é deste cliente (a ordem pode mudar).
+    for (const inv of p.inverters) {
+        const known = await tx.inverter.findFirst({ where: { clientId, provider: inv.provider, providerId: inv.providerId, deletedAt: null } })
+        if (known?.plantId) {
+            const plant = await tx.plant.findFirst({ where: { id: known.plantId, deletedAt: null } })
+            if (plant) {
+                return tx.plant.update({
+                    where: { id: plant.id },
+                    data: { name: p.plant.name, installedPowerKw: p.plant.installedPowerKw, address: p.plant.address, city: p.plant.city, state: p.plant.state, validationStatus: 'approved' },
+                })
+            }
+        }
+    }
     const first = p.inverters[0]
     const providerPlantId = first.providerPlantId ?? first.providerId
     const data = {
@@ -163,16 +177,27 @@ async function upsertConsumerUnit(tx: Tx, uc: NonNullable<ProImportPayload['cons
 
 async function connectFaturapi(p: ProImportPayload, clientId: string): Promise<Pick<ImportResult, 'faturapi' | 'faturapiError'>> {
     if (!p.enel) return { faturapi: 'skipped' }
-    const existing = await prisma.faturapiConnection.findFirst({ where: { clientId } })
-    if (existing) return { faturapi: 'already_connected' }
+    const service = new FaturapiAdminService(prisma, new FaturapiClient())
+    const credentials = { email: p.enel.login, password: p.enel.password }
     try {
-        await new FaturapiAdminService(prisma, new FaturapiClient()).createConnection(clientId, {
-            source: p.enel.source,
-            credentials: { email: p.enel.login, password: p.enel.password },
-        })
+        // Login errado ou expirado: a conexão existe mas precisa das credenciais novas.
+        const broken = await prisma.faturapiConnection.findFirst({ where: { clientId, status: { in: ['needs_credentials', 'error'] } } })
+        if (broken) {
+            await service.updateConnectionCredentials(clientId, broken.faturapiConnectionId, credentials)
+            return { faturapi: 'credentials_updated' }
+        }
+        if (await prisma.faturapiConnection.findFirst({ where: { clientId } })) return { faturapi: 'already_connected' }
+        await service.createConnection(clientId, { source: p.enel.source, credentials })
         return { faturapi: 'connected' }
     } catch (error) {
         const message = error instanceof Error ? error.message : String(error)
         return { faturapi: 'error', faturapiError: message.split(p.enel.password).join('***') }
     }
+}
+
+/** "12345678900" → ["12345678900", "123.456.789-00"]; CNPJ → também "12.345.678/0001-95". */
+function cpfVariants(digits: string): string[] {
+    if (digits.length === 11) return [digits, digits.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4')]
+    if (digits.length === 14) return [digits, digits.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5')]
+    return [digits]
 }
