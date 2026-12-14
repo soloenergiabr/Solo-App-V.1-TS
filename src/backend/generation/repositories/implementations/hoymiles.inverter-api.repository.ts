@@ -5,6 +5,7 @@ import { argon2id } from "hash-wasm"
 import { InverterModel } from "../../models/inverter.model"
 import { ProviderPlant, ProviderPlantStatus } from "../../models/provider-plant.model"
 import { InverterApiRepository } from "../inverter-api.repository"
+import { decodeLineChart } from "./hoymiles-linechart"
 
 const DEFAULT_HOYMILES_URL = 'https://neapi.hoymiles.com'
 
@@ -105,6 +106,47 @@ export class HoymilesInverterApiRepository extends InverterApiRepository {
         }
 
         return allStations.map(s => this.mapStation(s))
+    }
+
+    // ------------------------------------------------------------------ histórico (backfill)
+    // Gráficos do portal (bundle web): /pvm-data/api/0/station/data/count_eq_by_* devolvem protobuf
+    // LineChart com energia em Wh. Mês sem geração (antes da ativação) volta com 0 bytes.
+
+    supportsHistory(): boolean {
+        return true
+    }
+
+    async getYearlyHistory(): Promise<Array<{ year: number, energyKwh: number }>> {
+        const points = await this.fetchEnergyChart('count_eq_by_total_of_year', String(new Date().getFullYear()))
+        return points.map(p => ({ year: Number(p.label), energyKwh: p.energyKwh }))
+    }
+
+    async getMonthlyHistory(year: number): Promise<Array<{ month: number, energyKwh: number }>> {
+        const points = await this.fetchEnergyChart('count_eq_by_month_of_year', String(year))
+        return points.map(p => ({ month: Number(p.label), energyKwh: p.energyKwh }))
+    }
+
+    async getDailyHistory(year: number, month: number): Promise<Array<{ day: number, energyKwh: number }>> {
+        const points = await this.fetchEnergyChart('count_eq_by_day_of_month', `${year}-${String(month).padStart(2, '0')}`)
+        return points.map(p => ({ day: Number(p.label), energyKwh: p.energyKwh }))
+    }
+
+    private async fetchEnergyChart(endpoint: string, date: string): Promise<Array<{ label: string, energyKwh: number }>> {
+        const token = await this.ensureSession()
+        const response = await axios.post(
+            `${this.resolveBaseUrl()}/pvm-data/api/0/station/data/${endpoint}`,
+            { sid: this.getStationId(), date },
+            { headers: this.buildAuthHeaders(token), responseType: 'arraybuffer' }
+        )
+        const bytes = new Uint8Array(response.data as ArrayBuffer)
+        if (bytes.length === 0) return []
+        if (String(response.headers?.['content-type'] ?? '').includes('json')) {
+            const body = JSON.parse(new TextDecoder().decode(bytes))
+            throw new Error(`Hoymiles ${endpoint} falhou: ${body?.message ?? body?.status}`)
+        }
+        const chart = decodeLineChart(bytes)
+        const series = chart.series.find(s => s.name === 'pv_eq') ?? chart.series[0]
+        return chart.labels.map((label, i) => ({ label, energyKwh: Math.round((series?.values[i] ?? 0)) / 1000 }))
     }
 
     // count_station_real_data returns the metrics flat in `data` (today_eq, real_power, ...);
