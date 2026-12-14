@@ -176,6 +176,15 @@ services:
       - SOLARMAN_PASSWORD=${SOLARMAN_PASSWORD:-}
       - SOLARMAN_ORG_ID=${SOLARMAN_ORG_ID:-}
 
+      # CSI SmartEnergy (sep-api.csisolar.com) e Leapton (BW Cloud) — somente leitura
+      - CSI_ACCOUNT=${CSI_ACCOUNT:-}
+      - CSI_PASSWORD=${CSI_PASSWORD:-}
+      - CSI_REGION=${CSI_REGION:-}
+      - CSI_API_URL=${CSI_API_URL:-}
+      - LEAPTON_ACCOUNT=${LEAPTON_ACCOUNT:-}
+      - LEAPTON_PASSWORD=${LEAPTON_PASSWORD:-}
+      - LEAPTON_API_URL=${LEAPTON_API_URL:-}
+
       - AUXSOL_APP_ID=${AUXSOL_APP_ID}
       - AUXSOL_APP_SECRET=${AUXSOL_APP_SECRET}
       - AUXSOL_BASE_URL=${AUXSOL_BASE_URL}
