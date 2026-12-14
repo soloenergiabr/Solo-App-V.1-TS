@@ -40,8 +40,8 @@ garante isso; não ligue nada de notificação para esses fluxos.
 
 ## 4. Clientes legados do Jestor
 
-Não precisa fazer nada: o Mateus roda o import (`import:jestor-usinas`) direto no banco. Ele cria só
-clientes/usinas de projetos concluídos, com `origem = 'jestor'` e "Legado Jestor" nas observações.
+Não precisa fazer nada: o import (`import:jestor-usinas`) já rodou no banco em 2026-12-14 (58 clientes,
+65 usinas). Ele criou só clientes/usinas de projetos concluídos, com `origem = 'jestor'` e "Legado Jestor" nas observações.
 
 ## 5. Teste de ponta a ponta (com o Mateus)
 
@@ -52,7 +52,7 @@ Só funciona depois que o Solo App estiver no ar com o token (o Mateus avisa).
 
 ## O que mudou no código (para revisão)
 
-- `lib/db`: schema `migracao.ts`, colunas novas em `plants`, migração SQL 022.
+- `lib/db`: schema `migracao.ts`, colunas novas em `plants`, migração SQL 047.
 - `api-server`: rotas `/internal/migracao*` e `PATCH /internal/plants/:id/enel`; libs
   `plant-matching`, `soloapp-client`, `soloapp-payload`, `enel-credentials` (AES-256-GCM),
   `migracao-sync`. A senha Enel nunca aparece em resposta de API nem em log, e é apagada do Pro
